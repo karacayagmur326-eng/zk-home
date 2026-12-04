@@ -121,28 +121,44 @@
   );
 }
 
-/* Uneven organic soft powder mounds without any hard cartoonish edges */
-.snowDriftSoft {
+/* A few small, soft, organic snow mounds resting naturally along the bottom edge */
+.snowMounds {
   position: absolute;
-  left: -4%;
-  right: -4%;
-  bottom: -10px;
-  height: 36px;
-  background:
-    radial-gradient(ellipse 14% 75% at 7% 100%, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0) 75%),
-    radial-gradient(ellipse 18% 68% at 24% 100%, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0) 74%),
-    radial-gradient(ellipse 16% 80% at 44% 100%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 75%),
-    radial-gradient(ellipse 20% 72% at 66% 100%, rgba(255, 255, 255, 0.94) 0%, rgba(255, 255, 255, 0) 74%),
-    radial-gradient(ellipse 17% 84% at 86% 100%, rgba(255, 255, 255, 0.97) 0%, rgba(255, 255, 255, 0) 76%),
-    radial-gradient(ellipse 13% 70% at 98% 100%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 75%);
-  filter: blur(4px);
+  inset: 0;
+  pointer-events: none;
 }
 
-.compact .snowDriftSoft {
-  height: 20px;
-  bottom: -6px;
-  filter: blur(3px);
+.mound {
+  position: absolute;
+  bottom: -10px;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  background: radial-gradient(
+    ellipse at 50% 24%,
+    rgba(255, 255, 255, 0.99) 0%,
+    rgba(248, 250, 253, 0.94) 58%,
+    rgba(232, 238, 245, 0.86) 100%
+  );
+  box-shadow:
+    0 -3px 10px rgba(72, 68, 64, 0.14),
+    inset 0 2px 4px rgba(255, 255, 255, 0.95);
+  filter: blur(1.2px);
 }
+
+.mound1 { left: 2%;  width: 140px; height: 28px; }
+.mound2 { left: 26%; width: 115px; height: 22px; }
+.mound3 { left: 53%; width: 155px; height: 30px; }
+.mound4 { left: 74%; width: 120px; height: 24px; }
+.mound5 { right: 1%; width: 170px; height: 32px; }
+
+.compact .mound {
+  bottom: -6px;
+  filter: blur(1px);
+}
+.compact .mound1 { width: 72px; height: 15px; }
+.compact .mound2 { width: 60px; height: 12px; }
+.compact .mound3 { width: 82px; height: 16px; }
+.compact .mound4 { display: none; }
+.compact .mound5 { width: 88px; height: 17px; }
 
 /* Individual powdery snow grains settled on the ground */
 .snowGrains {

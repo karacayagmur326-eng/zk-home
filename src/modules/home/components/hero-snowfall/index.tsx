@@ -14,7 +14,7 @@ type Flake = {
 }
 
 // Deterministic particle field (SSR/hydration safe, zero runtime Math.random)
-const TOTAL_FLAKES = 96
+const TOTAL_FLAKES = 150
 
 const FLAKES: Flake[] = Array.from({ length: TOTAL_FLAKES }, (_, i) => {
   const s1 = ((i * 37 + 13) % 97) / 97
@@ -23,27 +23,27 @@ const FLAKES: Flake[] = Array.from({ length: TOTAL_FLAKES }, (_, i) => {
   const layer = i % 3 // 0: distant, 1: mid, 2: near
   const size =
     layer === 2
-      ? 4.2 + s1 * 2.6
+      ? 4.4 + s1 * 2.8
       : layer === 1
-        ? 2.8 + s1 * 1.6
-        : 1.8 + s1 * 1.0
+        ? 3.0 + s1 * 1.7
+        : 1.9 + s1 * 1.1
   const dur =
     layer === 2
-      ? 6.8 + s2 * 3.6
+      ? 6.2 + s2 * 3.4
       : layer === 1
-        ? 9.2 + s2 * 4.2
-        : 12.2 + s2 * 4.8
+        ? 8.5 + s2 * 3.8
+        : 11.2 + s2 * 4.4
   const alpha =
     layer === 2
-      ? 0.86 + s3 * 0.14
+      ? 0.88 + s3 * 0.12
       : layer === 1
-        ? 0.68 + s3 * 0.22
-        : 0.48 + s3 * 0.2
+        ? 0.72 + s3 * 0.22
+        : 0.52 + s3 * 0.2
   const blur = layer === 0 ? 0.5 : layer === 2 && i % 5 === 2 ? 0.4 : 0
   const drift = (i % 2 === 0 ? 1 : -1) * (12 + s3 * 22)
 
   return {
-    x: Number(((i / TOTAL_FLAKES) * 100 + (s1 - 0.5) * 2.2).toFixed(2)),
+    x: Number(((i / TOTAL_FLAKES) * 100 + (s1 - 0.5) * 1.8).toFixed(2)),
     size: Number(size.toFixed(2)),
     dur: Number(dur.toFixed(2)),
     delay: Number((-(s2 * dur)).toFixed(2)),
@@ -92,7 +92,7 @@ export default function HeroSnowfall({
 }) {
   if (!enabled) return null
 
-  const items = variant === "compact" ? FLAKES.slice(0, 48) : FLAKES
+  const items = variant === "compact" ? FLAKES.slice(0, 75) : FLAKES
   const grains = variant === "compact" ? SETTLED_GRAINS.slice(0, 55) : SETTLED_GRAINS
 
   return (
@@ -118,10 +118,16 @@ export default function HeroSnowfall({
         />
       ))}
 
-      {/* Natural, soft powdery snow accumulation blended into the bottom edge */}
+      {/* Natural powdery snow accumulation with a few subtle small snow mounds */}
       <div className={styles.snowBank}>
         <div className={styles.snowMist} />
-        <div className={styles.snowDriftSoft} />
+        <div className={styles.snowMounds}>
+          <span className={`${styles.mound} ${styles.mound1}`} />
+          <span className={`${styles.mound} ${styles.mound2}`} />
+          <span className={`${styles.mound} ${styles.mound3}`} />
+          <span className={`${styles.mound} ${styles.mound4}`} />
+          <span className={`${styles.mound} ${styles.mound5}`} />
+        </div>
         <div className={styles.snowGrains}>
           {grains.map((g, idx) => (
             <span
