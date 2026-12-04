@@ -14,7 +14,7 @@ type Flake = {
 }
 
 // Deterministic particle field (SSR/hydration safe, zero runtime Math.random)
-const TOTAL_FLAKES = 150
+const TOTAL_FLAKES = 240
 
 const FLAKES: Flake[] = Array.from({ length: TOTAL_FLAKES }, (_, i) => {
   const s1 = ((i * 37 + 13) % 97) / 97
@@ -26,24 +26,24 @@ const FLAKES: Flake[] = Array.from({ length: TOTAL_FLAKES }, (_, i) => {
       ? 4.4 + s1 * 2.8
       : layer === 1
         ? 3.0 + s1 * 1.7
-        : 1.9 + s1 * 1.1
+        : 2.0 + s1 * 1.1
   const dur =
     layer === 2
-      ? 6.2 + s2 * 3.4
+      ? 5.6 + s2 * 3.0
       : layer === 1
-        ? 8.5 + s2 * 3.8
-        : 11.2 + s2 * 4.4
+        ? 7.8 + s2 * 3.4
+        : 10.2 + s2 * 3.8
   const alpha =
     layer === 2
-      ? 0.88 + s3 * 0.12
+      ? 0.9 + s3 * 0.1
       : layer === 1
-        ? 0.72 + s3 * 0.22
-        : 0.52 + s3 * 0.2
-  const blur = layer === 0 ? 0.5 : layer === 2 && i % 5 === 2 ? 0.4 : 0
+        ? 0.74 + s3 * 0.22
+        : 0.56 + s3 * 0.2
+  const blur = layer === 0 ? 0.45 : layer === 2 && i % 5 === 2 ? 0.35 : 0
   const drift = (i % 2 === 0 ? 1 : -1) * (12 + s3 * 22)
 
   return {
-    x: Number(((i / TOTAL_FLAKES) * 100 + (s1 - 0.5) * 1.8).toFixed(2)),
+    x: Number(((i / TOTAL_FLAKES) * 100 + (s1 - 0.5) * 1.5).toFixed(2)),
     size: Number(size.toFixed(2)),
     dur: Number(dur.toFixed(2)),
     delay: Number((-(s2 * dur)).toFixed(2)),
