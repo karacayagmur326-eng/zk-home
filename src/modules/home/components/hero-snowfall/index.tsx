@@ -86,6 +86,45 @@ export default function HeroSnowfall({
           }
         />
       ))}
+
+      {/* Subtle accumulated snowdrift along the bottom edge of the hero */}
+      <div className={styles.snowBank}>
+        <svg
+          className={styles.snowBankSvg}
+          viewBox="0 0 1440 56"
+          preserveAspectRatio="none"
+          focusable="false"
+        >
+          <defs>
+            <linearGradient id={`zkSnowBack-${variant}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.62" />
+              <stop offset="100%" stopColor="#eef3f8" stopOpacity="0.88" />
+            </linearGradient>
+            <linearGradient id={`zkSnowFront-${variant}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.98" />
+              <stop offset="68%" stopColor="#f8fafc" stopOpacity="0.98" />
+              <stop offset="100%" stopColor="#f6f7f8" stopOpacity="1" />
+            </linearGradient>
+          </defs>
+          {/* Soft background drift layer */}
+          <path
+            d="M0,44 C95,30 185,46 290,34 C410,20 510,42 645,32 C780,22 885,40 1015,28 C1155,15 1280,38 1375,27 C1408,23 1428,28 1440,32 L1440,56 L0,56 Z"
+            fill={`url(#zkSnowBack-${variant})`}
+          />
+          {/* Main foreground accumulated snow */}
+          <path
+            d="M0,48 C70,38 140,47 225,39 C315,31 390,46 495,38 C605,29 690,44 805,36 C915,28 1005,43 1115,34 C1215,26 1300,42 1380,34 C1408,31 1428,35 1440,38 L1440,56 L0,56 Z"
+            fill={`url(#zkSnowFront-${variant})`}
+          />
+          {/* Subtle top frost highlight */}
+          <path
+            d="M0,48 C70,38 140,47 225,39 C315,31 390,46 495,38 C605,29 690,44 805,36 C915,28 1005,43 1115,34 C1215,26 1300,42 1380,34 C1408,31 1428,35 1440,38"
+            fill="none"
+            stroke="rgba(255,255,255,0.95)"
+            strokeWidth="1.5"
+          />
+        </svg>
+      </div>
     </div>
   )
 }

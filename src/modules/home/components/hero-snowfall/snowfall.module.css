@@ -94,8 +94,28 @@
   }
 }
 
+.snowBank {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 34px;
+  pointer-events: none;
+  filter: drop-shadow(0 -3px 8px rgba(120, 142, 168, 0.24));
+}
+
+.compact .snowBank {
+  height: 18px;
+}
+
+.snowBankSvg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .layer {
+  .flake {
     display: none;
   }
 }
