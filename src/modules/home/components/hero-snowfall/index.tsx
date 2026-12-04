@@ -92,8 +92,12 @@ export default function HeroSnowfall({
 }) {
   if (!enabled) return null
 
-  const items = variant === "compact" ? FLAKES.slice(0, 75) : FLAKES
-  const grains = variant === "compact" ? SETTLED_GRAINS.slice(0, 55) : SETTLED_GRAINS
+  // Pick every 2nd item on mobile so flakes & settled grains span 0%..100% evenly
+  const items = variant === "compact" ? FLAKES.filter((_, idx) => idx % 2 === 0) : FLAKES
+  const grains =
+    variant === "compact"
+      ? SETTLED_GRAINS.filter((_, idx) => idx % 2 === 0)
+      : SETTLED_GRAINS
 
   return (
     <div
