@@ -14,19 +14,36 @@ type Flake = {
 }
 
 // Deterministic particle field (SSR/hydration safe, zero runtime Math.random)
-const FLAKES: Flake[] = Array.from({ length: 42 }, (_, i) => {
+const TOTAL_FLAKES = 96
+
+const FLAKES: Flake[] = Array.from({ length: TOTAL_FLAKES }, (_, i) => {
   const s1 = ((i * 37 + 13) % 97) / 97
   const s2 = ((i * 53 + 29) % 89) / 89
   const s3 = ((i * 71 + 7) % 83) / 83
   const layer = i % 3 // 0: distant, 1: mid, 2: near
-  const size = layer === 2 ? 3.4 + s1 * 1.5 : layer === 1 ? 2.3 + s1 * 1.0 : 1.5 + s1 * 0.7
-  const dur = layer === 2 ? 9.5 + s2 * 4.5 : layer === 1 ? 13 + s2 * 5 : 17 + s2 * 6
-  const alpha = layer === 2 ? 0.78 + s3 * 0.18 : layer === 1 ? 0.56 + s3 * 0.2 : 0.36 + s3 * 0.18
-  const blur = layer === 0 ? 0.6 : layer === 2 && i % 6 === 2 ? 0.4 : 0
-  const drift = (i % 2 === 0 ? 1 : -1) * (10 + s3 * 18)
+  const size =
+    layer === 2
+      ? 4.2 + s1 * 2.6
+      : layer === 1
+        ? 2.8 + s1 * 1.6
+        : 1.8 + s1 * 1.0
+  const dur =
+    layer === 2
+      ? 6.8 + s2 * 3.6
+      : layer === 1
+        ? 9.2 + s2 * 4.2
+        : 12.2 + s2 * 4.8
+  const alpha =
+    layer === 2
+      ? 0.86 + s3 * 0.14
+      : layer === 1
+        ? 0.68 + s3 * 0.22
+        : 0.48 + s3 * 0.2
+  const blur = layer === 0 ? 0.5 : layer === 2 && i % 5 === 2 ? 0.4 : 0
+  const drift = (i % 2 === 0 ? 1 : -1) * (12 + s3 * 22)
 
   return {
-    x: Number(((i / 42) * 100 + (s1 - 0.5) * 2.4).toFixed(2)),
+    x: Number(((i / TOTAL_FLAKES) * 100 + (s1 - 0.5) * 2.2).toFixed(2)),
     size: Number(size.toFixed(2)),
     dur: Number(dur.toFixed(2)),
     delay: Number((-(s2 * dur)).toFixed(2)),
@@ -45,7 +62,7 @@ export default function HeroSnowfall({
 }) {
   if (!enabled) return null
 
-  const items = variant === "compact" ? FLAKES.slice(0, 22) : FLAKES
+  const items = variant === "compact" ? FLAKES.slice(0, 48) : FLAKES
 
   return (
     <div
