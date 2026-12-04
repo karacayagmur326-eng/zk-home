@@ -1,0 +1,101 @@
+.layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  contain: strict;
+}
+
+.flake {
+  position: absolute;
+  top: -12px;
+  left: var(--x, 50%);
+  width: var(--size, 3px);
+  height: var(--size, 3px);
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle at 35% 35%,
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(244, 248, 255, 0.88) 55%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  box-shadow:
+    0 0 6px rgba(255, 255, 255, 0.85),
+    0 0 2px rgba(72, 92, 118, 0.28);
+  opacity: var(--alpha, 0.78);
+  filter: blur(var(--blur, 0px));
+  will-change: transform;
+  animation: zkSnowFall var(--dur, 12s) linear var(--delay, 0s) infinite;
+}
+
+@keyframes zkSnowFall {
+  0% {
+    transform: translate3d(0, -16px, 0);
+  }
+  25% {
+    transform: translate3d(var(--drift, 14px), 25vh, 0);
+  }
+  50% {
+    transform: translate3d(calc(var(--drift, 14px) * -0.65), 52vh, 0);
+  }
+  75% {
+    transform: translate3d(calc(var(--drift, 14px) * 0.85), 78vh, 0);
+  }
+  100% {
+    transform: translate3d(0, 106vh, 0);
+  }
+}
+
+/* Preview / container-relative fall height for smaller hero boxes */
+.compact .flake {
+  animation-name: zkSnowFallCompact;
+}
+
+@keyframes zkSnowFallCompact {
+  0% {
+    transform: translate3d(0, -14px, 0);
+  }
+  25% {
+    transform: translate3d(var(--drift, 10px), 85px, 0);
+  }
+  50% {
+    transform: translate3d(calc(var(--drift, 10px) * -0.65), 175px, 0);
+  }
+  75% {
+    transform: translate3d(calc(var(--drift, 10px) * 0.85), 255px, 0);
+  }
+  100% {
+    transform: translate3d(0, 330px, 0);
+  }
+}
+
+/* Desktop stage hero height (720px) so Shadow DOM preview also matches smoothly */
+.stage .flake {
+  animation-name: zkSnowFallStage;
+}
+
+@keyframes zkSnowFallStage {
+  0% {
+    transform: translate3d(0, -16px, 0);
+  }
+  25% {
+    transform: translate3d(var(--drift, 16px), 190px, 0);
+  }
+  50% {
+    transform: translate3d(calc(var(--drift, 16px) * -0.6), 385px, 0);
+  }
+  75% {
+    transform: translate3d(calc(var(--drift, 16px) * 0.8), 575px, 0);
+  }
+  100% {
+    transform: translate3d(0, 760px, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layer {
+    display: none;
+  }
+}

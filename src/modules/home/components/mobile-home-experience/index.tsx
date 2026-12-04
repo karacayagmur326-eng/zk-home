@@ -7,10 +7,12 @@ export default function MobileHomeExperience({
   settings,
   prioritizeHero = true,
   categories,
+  snowEffect = false,
 }: {
   settings: MobileSettings
   prioritizeHero?: boolean
   categories: HttpTypes.StoreProductCategory[]
+  snowEffect?: boolean
 }) {
   const slides = settings.slides
     .filter((slide) => slide.active)
@@ -18,7 +20,7 @@ export default function MobileHomeExperience({
 
   return (
     <div className="bg-[#f5f6f7] md:hidden">
-      <MobileHeroSlider slides={slides} prioritize={prioritizeHero} />
+      <MobileHeroSlider slides={slides} prioritize={prioritizeHero} snowEffect={snowEffect} />
       <MobileCategoryStrip categories={categories} />
     </div>
   )

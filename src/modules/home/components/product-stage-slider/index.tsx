@@ -6,6 +6,7 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import { ArrowLeft, ArrowRight, Pause, Play } from "@lib/icons"
 import useFadeSlider from "../use-fade-slider"
 import { RotateCcw } from "lucide-react"
+import HeroSnowfall from "../hero-snowfall"
 import styles from "./stage.module.css"
 
 export type SlideItem = {
@@ -80,12 +81,14 @@ export default function ProductStageSlider({
   slide,
   forceIndex,
   autoplay = true,
+  snowEffect = false,
   onFieldClick,
 }: {
   slides?: SlideItem[]
   slide?: SlideItem
   forceIndex?: number
   autoplay?: boolean
+  snowEffect?: boolean
   onFieldClick?: (field: string) => void
 }) {
   const activeSlides: SlideItem[] =
@@ -205,6 +208,8 @@ export default function ProductStageSlider({
         })}
         <span className={styles.copyShade} aria-hidden="true" />
       </div>
+
+      <HeroSnowfall enabled={snowEffect} variant="stage" />
 
       <div
         className={styles.scene}

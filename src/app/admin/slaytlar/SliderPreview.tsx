@@ -6,10 +6,12 @@ import ProductStageSlider from "@modules/home/components/product-stage-slider"
 
 export default function SliderPreview({
   slider,
+  snowEffect = false,
   onImageAreaSize,
   onFieldClick,
 }: {
   slider: any
+  snowEffect?: boolean
   onImageAreaSize?: (size: { width: number; height: number }) => void
   onFieldClick?: (field: string) => void
 }) {
@@ -89,6 +91,7 @@ export default function SliderPreview({
                   slide={slider}
                   autoplay={false}
                   forceIndex={0}
+                  snowEffect={snowEffect}
                   onFieldClick={onFieldClick}
                 />
               </div>,

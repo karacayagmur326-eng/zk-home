@@ -1,28 +1,72 @@
 import { ensureSliderSchema } from "@lib/content/slider-schema"
+import { ensureDatabaseFeature } from "@lib/admin/schema-check"
 import { NextRequest, NextResponse } from "next/server"
 import { getAdminSession } from "@lib/admin/auth"
 import { query } from "@lib/admin/db"
+import { flushAllSiteCache } from "@lib/cache"
 import { isSafePublicImageUrl } from "@lib/security/public-assets"
 import { persistInlineImageUrl } from "@lib/storage/persist-inline-image"
 import { sliderRevealEnd, sliderTransitions } from "@lib/content/slider-reveal"
 import { revalidatePath } from "next/cache"
+
+async function ensureHeroSnowColumn() {
+  return ensureDatabaseFeature(
+    "hero-snow-effect-v1",
+    ["SELECT hero_snow_effect FROM theme_settings LIMIT 0"],
+    async () => {
+      await query(
+        `ALTER TABLE theme_settings ADD COLUMN IF NOT EXISTS hero_snow_effect BOOLEAN DEFAULT FALSE`
+      )
+    }
+  )
+}
 
 export async function GET() {
   const session = await getAdminSession()
   if (!session) return NextResponse.json({ error: "Yetkisiz işlem." }, { status: 401 })
 
   try {
-    await ensureSliderSchema()
-    const rows = await query<any>(
-      `SELECT * FROM slider WHERE deleted_at IS NULL ORDER BY order_index ASC, created_at DESC`
-    )
+    await Promise.all([ensureSliderSchema(), ensureHeroSnowColumn()])
+    const [rows, themeRows] = await Promise.all([
+      query<any>(
+        `SELECT * FROM slider WHERE deleted_at IS NULL ORDER BY order_index ASC, created_at DESC`
+      ),
+      query<{ hero_snow_effect?: boolean }>(
+        `SELECT hero_snow_effect FROM theme_settings WHERE id = 1 LIMIT 1`
+      ).catch(() => []),
+    ])
     const sliders = rows.map(({ image_url_light: legacyLightImage, ...slider }) => ({
       ...slider,
       image_url: legacyLightImage || slider.image_url || "",
     }))
-    return NextResponse.json({ sliders })
+    return NextResponse.json({
+      sliders,
+      hero_snow_effect: Boolean(themeRows[0]?.hero_snow_effect),
+    })
   } catch (e: any) {
     return NextResponse.json({ error: e.message }, { status: 500 })
+  }
+}
+
+export async function PATCH(req: NextRequest) {
+  const session = await getAdminSession()
+  if (!session) return NextResponse.json({ error: "Yetkisiz işlem." }, { status: 401 })
+
+  try {
+    await ensureHeroSnowColumn()
+    const body = await req.json()
+    const enabled = Boolean(body?.hero_snow_effect)
+    await query(
+      `INSERT INTO theme_settings (id, hero_snow_effect)
+       VALUES (1, $1)
+       ON CONFLICT (id) DO UPDATE SET hero_snow_effect = EXCLUDED.hero_snow_effect`,
+      [enabled]
+    )
+    await flushAllSiteCache()
+    revalidatePath("/")
+    return NextResponse.json({ success: true, hero_snow_effect: enabled })
+  } catch (e: any) {
+    return NextResponse.json({ error: e.message || "Ayar güncellenemedi." }, { status: 500 })
   }
 }
 

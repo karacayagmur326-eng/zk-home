@@ -24,7 +24,7 @@ import {
   Sliders,
   Settings,
 } from "@lib/icons"
-import { Loader2 } from "lucide-react"
+import { Loader2, Snowflake } from "lucide-react"
 import { categoryPath } from "@lib/seo/category"
 
 const SYSTEM_PAGE_OPTIONS = [
@@ -116,6 +116,8 @@ export default function SlidersAdminPage() {
   const [sliders, setSliders] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [snowEffect, setSnowEffect] = useState(false)
+  const [savingSnow, setSavingSnow] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" | "info" } | null>(null)
 
@@ -161,6 +163,9 @@ export default function SlidersAdminPage() {
         if (!data) return
         const list = data.sliders || []
         setSliders(list)
+        if (typeof data.hero_snow_effect === "boolean") {
+          setSnowEffect(data.hero_snow_effect)
+        }
         setLoading(false)
         if (list.length > 0 && !selectedId) {
           handleEdit(list[0])
@@ -426,6 +431,29 @@ export default function SlidersAdminPage() {
     fetchSliders()
   }
 
+  async function handleToggleSnowEffect(next: boolean) {
+    const previous = snowEffect
+    setSnowEffect(next)
+    setSavingSnow(true)
+    try {
+      const res = await fetch("/api/admin/sliders", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ hero_snow_effect: next }),
+      })
+      if (!res.ok) throw new Error("Güncellenemedi")
+      showToast(
+        next ? "Hero kar yağma efekti açıldı." : "Hero kar yağma efekti kapatıldı.",
+        next ? "success" : "info"
+      )
+    } catch {
+      setSnowEffect(previous)
+      showToast("Kar yağma efekti kaydedilemedi.", "error")
+    } finally {
+      setSavingSnow(false)
+    }
+  }
+
   // Precomputed slider object for live preview
   const livePreviewSlide = {
     image_url: formData.image_url,
@@ -486,7 +514,26 @@ export default function SlidersAdminPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <label
+            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-bold cursor-pointer select-none transition-all ${
+              snowEffect
+                ? "bg-sky-50 border-sky-200 text-sky-800 shadow-xs"
+                : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
+            } ${savingSnow ? "opacity-60 pointer-events-none" : ""}`}
+            title="Ana sayfa hero/slider bölümünde zarif kar yağma efektini açıp kapatır"
+          >
+            <input
+              type="checkbox"
+              checked={snowEffect}
+              disabled={savingSnow}
+              onChange={(e) => handleToggleSnowEffect(e.target.checked)}
+              className="w-4 h-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500 cursor-pointer accent-sky-600"
+            />
+            <Snowflake className={`w-4 h-4 ${snowEffect ? "text-sky-500" : "text-slate-400"}`} />
+            <span>Kar Yağma Efekti</span>
+          </label>
+
           <button
             type="button"
             onClick={handleAddNew}
@@ -685,7 +732,7 @@ export default function SlidersAdminPage() {
               </div>
             </div>
 
-            <SliderPreview slider={livePreviewSlide} onFieldClick={handleFieldClick} />
+            <SliderPreview slider={livePreviewSlide} snowEffect={snowEffect} onFieldClick={handleFieldClick} />
           </div>
 
           {/* 2. Slide Edit Form (Compact & Tabbed) */}

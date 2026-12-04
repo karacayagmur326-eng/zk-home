@@ -3,6 +3,7 @@
 import SliderImage from "../slider-image"
 import Link from "next/link"
 import useFadeSlider from "../use-fade-slider"
+import HeroSnowfall from "../hero-snowfall"
 
 type Slide = {
   id: string
@@ -16,7 +17,7 @@ type Slide = {
   sortOrder: number
 }
 
-export default function MobileHeroSlider({ slides, prioritize = true }: { slides: Slide[]; prioritize?: boolean }) {
+export default function MobileHeroSlider({ slides, prioritize = true, snowEffect = false }: { slides: Slide[]; prioritize?: boolean; snowEffect?: boolean }) {
   const { activeIndex, select: scrollToSlide, gestures } = useFadeSlider(slides.length, false)
 
   if (!slides || slides.length === 0) return null
@@ -27,6 +28,7 @@ export default function MobileHeroSlider({ slides, prioritize = true }: { slides
       <div
         className="relative h-[clamp(240px,60vw,280px)] touch-pan-y"
       >
+        <HeroSnowfall enabled={snowEffect} variant="compact" />
         {slides.map((slide, idx) => (
           <article
             key={slide.id || idx}

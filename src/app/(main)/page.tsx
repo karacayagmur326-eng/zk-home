@@ -156,10 +156,14 @@ export default async function Home() {
           prioritizeHero={false}
           settings={mobileSettings}
           categories={categories}
+          snowEffect={Boolean(themeSettings?.hero_snow_effect)}
         />
       )}
       <div className={mobileSettings.enabled ? "hidden md:block" : "block"}>
-        <ProductStageSlider slides={publicSliders} />
+        <ProductStageSlider
+          slides={publicSliders}
+          snowEffect={Boolean(themeSettings?.hero_snow_effect)}
+        />
       </div>
       <div className={`bg-[#f6f7f8] ${mobileSettings.enabled ? "hidden md:block" : "block"}`}>
         <CategoryStrip categories={categories} />
