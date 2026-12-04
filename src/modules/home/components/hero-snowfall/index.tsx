@@ -122,16 +122,67 @@ export default function HeroSnowfall({
         />
       ))}
 
-      {/* Natural powdery snow accumulation with a few subtle small snow mounds */}
+      {/* Natural asymmetric powdery snow mounds with organic fractal-noise edges */}
       <div className={styles.snowBank}>
         <div className={styles.snowMist} />
-        <div className={styles.snowMounds}>
-          <span className={`${styles.mound} ${styles.mound1}`} />
-          <span className={`${styles.mound} ${styles.mound2}`} />
-          <span className={`${styles.mound} ${styles.mound3}`} />
-          <span className={`${styles.mound} ${styles.mound4}`} />
-          <span className={`${styles.mound} ${styles.mound5}`} />
-        </div>
+        <svg
+          className={styles.snowMoundsSvg}
+          viewBox="0 0 1440 64"
+          preserveAspectRatio="none"
+          focusable="false"
+        >
+          <defs>
+            {/* Organic rough snow-edge displacement so mounds look naturally wind-swept, never geometric */}
+            <filter
+              id={`zkSnowTexture-${variant}`}
+              x="-2%"
+              y="-25%"
+              width="104%"
+              height="150%"
+            >
+              <feTurbulence
+                type="fractalNoise"
+                baseFrequency="0.035 0.14"
+                numOctaves="3"
+                seed="11"
+                result="noise"
+              />
+              <feDisplacementMap
+                in="SourceGraphic"
+                in2="noise"
+                scale="6.5"
+                xChannelSelector="R"
+                yChannelSelector="G"
+                result="rough"
+              />
+              <feGaussianBlur in="rough" stdDeviation="0.9" />
+            </filter>
+            <linearGradient id={`zkSnowMoundBack-${variant}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.88" />
+              <stop offset="65%" stopColor="#eef2f6" stopOpacity="0.92" />
+              <stop offset="100%" stopColor="#f6f7f8" stopOpacity="0.98" />
+            </linearGradient>
+            <linearGradient id={`zkSnowMoundFront-${variant}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#ffffff" stopOpacity="1" />
+              <stop offset="55%" stopColor="#f7f9fb" stopOpacity="0.99" />
+              <stop offset="100%" stopColor="#f6f7f8" stopOpacity="1" />
+            </linearGradient>
+          </defs>
+
+          <g filter={`url(#zkSnowTexture-${variant})`}>
+            {/* Subtle back ridges for natural depth */}
+            <path
+              d="M-10,64 L-10,44 C22,38 44,24 68,26 C95,28 118,46 162,54 C215,62 280,58 328,44 C362,34 390,32 426,42 C464,52 505,58 575,58 C640,58 688,52 738,40 C782,30 822,36 864,48 C912,60 970,58 1030,54 C1082,50 1126,34 1168,30 C1204,27 1234,46 1276,54 C1325,62 1368,42 1408,24 C1424,17 1438,22 1450,28 L1450,64 Z"
+              fill={`url(#zkSnowMoundBack-${variant})`}
+            />
+
+            {/* Main asymmetric wind-swept snow piles (matching natural uneven spacing) */}
+            <path
+              d="M-10,64 L-10,50 C14,44 36,22 54,28 C76,35 94,45 124,54 C162,64 260,60 318,52 C352,47 374,35 398,38 C428,42 454,54 495,58 C570,64 676,58 746,50 C788,45 814,34 848,40 C882,46 912,56 968,60 C1038,64 1094,54 1140,42 C1172,33 1192,26 1212,34 C1232,42 1252,54 1296,58 C1346,62 1384,48 1414,28 C1428,19 1438,24 1450,30 L1450,64 Z"
+              fill={`url(#zkSnowMoundFront-${variant})`}
+            />
+          </g>
+        </svg>
         <div className={styles.snowGrains}>
           {grains.map((g, idx) => (
             <span
