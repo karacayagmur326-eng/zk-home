@@ -98,14 +98,14 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: -1px;
-  height: 34px;
+  bottom: -2px;
+  height: 76px;
   pointer-events: none;
-  filter: drop-shadow(0 -3px 8px rgba(120, 142, 168, 0.24));
+  filter: drop-shadow(0 -6px 14px rgba(58, 86, 118, 0.34));
 }
 
 .compact .snowBank {
-  height: 18px;
+  height: 36px;
 }
 
 .snowBankSvg {

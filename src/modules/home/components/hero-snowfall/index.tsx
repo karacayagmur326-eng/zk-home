@@ -87,41 +87,65 @@ export default function HeroSnowfall({
         />
       ))}
 
-      {/* Subtle accumulated snowdrift along the bottom edge of the hero */}
+      {/* Prominent 3-layer accumulated snowdrift along the bottom edge */}
       <div className={styles.snowBank}>
         <svg
           className={styles.snowBankSvg}
-          viewBox="0 0 1440 56"
+          viewBox="0 0 1440 96"
           preserveAspectRatio="none"
           focusable="false"
         >
           <defs>
+            {/* Distant tall icy snow mounds */}
             <linearGradient id={`zkSnowBack-${variant}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.62" />
-              <stop offset="100%" stopColor="#eef3f8" stopOpacity="0.88" />
+              <stop offset="0%" stopColor="#eef6ff" stopOpacity="0.92" />
+              <stop offset="55%" stopColor="#d3e3f3" stopOpacity="0.95" />
+              <stop offset="100%" stopColor="#c2d6ea" stopOpacity="0.98" />
             </linearGradient>
-            <linearGradient id={`zkSnowFront-${variant}`} x1="0" y1="0" x2="0" y2="1">
+            {/* Mid layer fluffy snow mounds */}
+            <linearGradient id={`zkSnowMid-${variant}`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#ffffff" stopOpacity="0.98" />
-              <stop offset="68%" stopColor="#f8fafc" stopOpacity="0.98" />
-              <stop offset="100%" stopColor="#f6f7f8" stopOpacity="1" />
+              <stop offset="48%" stopColor="#e5f0fb" stopOpacity="0.98" />
+              <stop offset="100%" stopColor="#cfdfef" stopOpacity="1" />
+            </linearGradient>
+            {/* Foreground bright snow pillow with subtle icy base shadow */}
+            <linearGradient id={`zkSnowFront-${variant}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#ffffff" stopOpacity="1" />
+              <stop offset="52%" stopColor="#f5f9ff" stopOpacity="1" />
+              <stop offset="86%" stopColor="#e3edf7" stopOpacity="1" />
+              <stop offset="100%" stopColor="#d7e4f2" stopOpacity="1" />
             </linearGradient>
           </defs>
-          {/* Soft background drift layer */}
+
+          {/* Layer 1: Back tall snowdrift mounds (stronger on corners & right side) */}
           <path
-            d="M0,44 C95,30 185,46 290,34 C410,20 510,42 645,32 C780,22 885,40 1015,28 C1155,15 1280,38 1375,27 C1408,23 1428,28 1440,32 L1440,56 L0,56 Z"
+            d="M0,44 C65,20 145,26 225,52 C305,74 390,34 490,46 C590,58 665,24 775,38 C885,52 965,18 1085,34 C1195,48 1275,10 1370,22 C1405,27 1425,34 1440,38 L1440,96 L0,96 Z"
             fill={`url(#zkSnowBack-${variant})`}
           />
-          {/* Main foreground accumulated snow */}
+
+          {/* Layer 2: Middle fluffy snow mounds */}
           <path
-            d="M0,48 C70,38 140,47 225,39 C315,31 390,46 495,38 C605,29 690,44 805,36 C915,28 1005,43 1115,34 C1215,26 1300,42 1380,34 C1408,31 1428,35 1440,38 L1440,56 L0,56 Z"
+            d="M0,56 C85,34 175,64 275,54 C375,44 450,66 565,50 C675,35 765,64 880,48 C995,32 1085,60 1200,40 C1295,24 1370,42 1440,32 L1440,96 L0,96 Z"
+            fill={`url(#zkSnowMid-${variant})`}
+          />
+          <path
+            d="M0,56 C85,34 175,64 275,54 C375,44 450,66 565,50 C675,35 765,64 880,48 C995,32 1085,60 1200,40 C1295,24 1370,42 1440,32"
+            fill="none"
+            stroke="rgba(255,255,255,0.9)"
+            strokeWidth="2"
+          />
+
+          {/* Layer 3: Foreground puffy snowdrifts */}
+          <path
+            d="M0,66 C60,46 130,68 215,64 C305,60 365,42 465,60 C565,78 655,48 755,62 C860,76 945,42 1055,58 C1160,74 1250,40 1350,54 C1392,60 1420,50 1440,46 L1440,96 L0,96 Z"
             fill={`url(#zkSnowFront-${variant})`}
           />
-          {/* Subtle top frost highlight */}
+          {/* Crisp bright snow crest highlight */}
           <path
-            d="M0,48 C70,38 140,47 225,39 C315,31 390,46 495,38 C605,29 690,44 805,36 C915,28 1005,43 1115,34 C1215,26 1300,42 1380,34 C1408,31 1428,35 1440,38"
+            d="M0,66 C60,46 130,68 215,64 C305,60 365,42 465,60 C565,78 655,48 755,62 C860,76 945,42 1055,58 C1160,74 1250,40 1350,54 C1392,60 1420,50 1440,46"
             fill="none"
-            stroke="rgba(255,255,255,0.95)"
-            strokeWidth="1.5"
+            stroke="#ffffff"
+            strokeWidth="2.5"
           />
         </svg>
       </div>
