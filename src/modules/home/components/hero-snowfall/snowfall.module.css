@@ -98,20 +98,74 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: -2px;
-  height: 76px;
+  bottom: 0;
+  height: 46px;
   pointer-events: none;
-  filter: drop-shadow(0 -6px 14px rgba(58, 86, 118, 0.34));
+  overflow: hidden;
 }
 
 .compact .snowBank {
-  height: 36px;
+  height: 24px;
 }
 
-.snowBankSvg {
-  display: block;
-  width: 100%;
-  height: 100%;
+/* Soft natural frost mist rising subtly from the bottom border */
+.snowMist {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(250, 251, 253, 0.72) 28%,
+    rgba(255, 255, 255, 0.24) 62%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+
+/* Uneven organic soft powder mounds without any hard cartoonish edges */
+.snowDriftSoft {
+  position: absolute;
+  left: -4%;
+  right: -4%;
+  bottom: -10px;
+  height: 36px;
+  background:
+    radial-gradient(ellipse 14% 75% at 7% 100%, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0) 75%),
+    radial-gradient(ellipse 18% 68% at 24% 100%, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0) 74%),
+    radial-gradient(ellipse 16% 80% at 44% 100%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 75%),
+    radial-gradient(ellipse 20% 72% at 66% 100%, rgba(255, 255, 255, 0.94) 0%, rgba(255, 255, 255, 0) 74%),
+    radial-gradient(ellipse 17% 84% at 86% 100%, rgba(255, 255, 255, 0.97) 0%, rgba(255, 255, 255, 0) 76%),
+    radial-gradient(ellipse 13% 70% at 98% 100%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 75%);
+  filter: blur(4px);
+}
+
+.compact .snowDriftSoft {
+  height: 20px;
+  bottom: -6px;
+  filter: blur(3px);
+}
+
+/* Individual powdery snow grains settled on the ground */
+.snowGrains {
+  position: absolute;
+  inset: 0;
+}
+
+.grain {
+  position: absolute;
+  left: var(--gx, 50%);
+  bottom: var(--gy, 0px);
+  width: var(--gsize, 3px);
+  height: var(--gsize, 3px);
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle at 40% 40%,
+    rgba(255, 255, 255, 1) 0%,
+    rgba(248, 250, 252, 0.85) 60%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  box-shadow: 0 1px 2px rgba(70, 62, 56, 0.14);
+  opacity: var(--galpha, 0.8);
+  filter: blur(var(--gblur, 0px));
 }
 
 @media (prefers-reduced-motion: reduce) {

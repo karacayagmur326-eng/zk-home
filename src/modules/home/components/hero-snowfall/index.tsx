@@ -53,6 +53,36 @@ const FLAKES: Flake[] = Array.from({ length: TOTAL_FLAKES }, (_, i) => {
   }
 })
 
+// Deterministic settled snow grains along the bottom edge (natural powdery drift)
+const SETTLED_COUNT = 110
+
+type SettledGrain = {
+  x: number
+  y: number
+  size: number
+  alpha: number
+  blur: number
+}
+
+const SETTLED_GRAINS: SettledGrain[] = Array.from({ length: SETTLED_COUNT }, (_, i) => {
+  const s1 = ((i * 41 + 17) % 97) / 97
+  const s2 = ((i * 61 + 31) % 89) / 89
+  const s3 = ((i * 79 + 11) % 83) / 83
+  // Concentrate more densely toward the very bottom edge (y = 0..26px from bottom)
+  const y = Number((Math.pow(s2, 1.8) * 26).toFixed(1))
+  const size = Number((1.6 + s1 * 3.6 + (y < 7 ? 1.4 : 0)).toFixed(1))
+  const alpha = Number((0.45 + (1 - y / 28) * 0.45 + s3 * 0.1).toFixed(2))
+  const blur = s3 > 0.65 ? 0.8 : 0
+
+  return {
+    x: Number(((i / SETTLED_COUNT) * 100 + (s1 - 0.5) * 1.8).toFixed(2)),
+    y,
+    size,
+    alpha: Math.min(0.98, alpha),
+    blur,
+  }
+})
+
 export default function HeroSnowfall({
   enabled,
   variant = "stage",
@@ -63,6 +93,7 @@ export default function HeroSnowfall({
   if (!enabled) return null
 
   const items = variant === "compact" ? FLAKES.slice(0, 48) : FLAKES
+  const grains = variant === "compact" ? SETTLED_GRAINS.slice(0, 55) : SETTLED_GRAINS
 
   return (
     <div
@@ -87,67 +118,27 @@ export default function HeroSnowfall({
         />
       ))}
 
-      {/* Prominent 3-layer accumulated snowdrift along the bottom edge */}
+      {/* Natural, soft powdery snow accumulation blended into the bottom edge */}
       <div className={styles.snowBank}>
-        <svg
-          className={styles.snowBankSvg}
-          viewBox="0 0 1440 96"
-          preserveAspectRatio="none"
-          focusable="false"
-        >
-          <defs>
-            {/* Distant tall icy snow mounds */}
-            <linearGradient id={`zkSnowBack-${variant}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#eef6ff" stopOpacity="0.92" />
-              <stop offset="55%" stopColor="#d3e3f3" stopOpacity="0.95" />
-              <stop offset="100%" stopColor="#c2d6ea" stopOpacity="0.98" />
-            </linearGradient>
-            {/* Mid layer fluffy snow mounds */}
-            <linearGradient id={`zkSnowMid-${variant}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.98" />
-              <stop offset="48%" stopColor="#e5f0fb" stopOpacity="0.98" />
-              <stop offset="100%" stopColor="#cfdfef" stopOpacity="1" />
-            </linearGradient>
-            {/* Foreground bright snow pillow with subtle icy base shadow */}
-            <linearGradient id={`zkSnowFront-${variant}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#ffffff" stopOpacity="1" />
-              <stop offset="52%" stopColor="#f5f9ff" stopOpacity="1" />
-              <stop offset="86%" stopColor="#e3edf7" stopOpacity="1" />
-              <stop offset="100%" stopColor="#d7e4f2" stopOpacity="1" />
-            </linearGradient>
-          </defs>
-
-          {/* Layer 1: Back tall snowdrift mounds (stronger on corners & right side) */}
-          <path
-            d="M0,44 C65,20 145,26 225,52 C305,74 390,34 490,46 C590,58 665,24 775,38 C885,52 965,18 1085,34 C1195,48 1275,10 1370,22 C1405,27 1425,34 1440,38 L1440,96 L0,96 Z"
-            fill={`url(#zkSnowBack-${variant})`}
-          />
-
-          {/* Layer 2: Middle fluffy snow mounds */}
-          <path
-            d="M0,56 C85,34 175,64 275,54 C375,44 450,66 565,50 C675,35 765,64 880,48 C995,32 1085,60 1200,40 C1295,24 1370,42 1440,32 L1440,96 L0,96 Z"
-            fill={`url(#zkSnowMid-${variant})`}
-          />
-          <path
-            d="M0,56 C85,34 175,64 275,54 C375,44 450,66 565,50 C675,35 765,64 880,48 C995,32 1085,60 1200,40 C1295,24 1370,42 1440,32"
-            fill="none"
-            stroke="rgba(255,255,255,0.9)"
-            strokeWidth="2"
-          />
-
-          {/* Layer 3: Foreground puffy snowdrifts */}
-          <path
-            d="M0,66 C60,46 130,68 215,64 C305,60 365,42 465,60 C565,78 655,48 755,62 C860,76 945,42 1055,58 C1160,74 1250,40 1350,54 C1392,60 1420,50 1440,46 L1440,96 L0,96 Z"
-            fill={`url(#zkSnowFront-${variant})`}
-          />
-          {/* Crisp bright snow crest highlight */}
-          <path
-            d="M0,66 C60,46 130,68 215,64 C305,60 365,42 465,60 C565,78 655,48 755,62 C860,76 945,42 1055,58 C1160,74 1250,40 1350,54 C1392,60 1420,50 1440,46"
-            fill="none"
-            stroke="#ffffff"
-            strokeWidth="2.5"
-          />
-        </svg>
+        <div className={styles.snowMist} />
+        <div className={styles.snowDriftSoft} />
+        <div className={styles.snowGrains}>
+          {grains.map((g, idx) => (
+            <span
+              key={idx}
+              className={styles.grain}
+              style={
+                {
+                  "--gx": `${g.x}%`,
+                  "--gy": `${g.y}px`,
+                  "--gsize": `${g.size}px`,
+                  "--galpha": g.alpha,
+                  "--gblur": g.blur ? `${g.blur}px` : "0px",
+                } as CSSProperties
+              }
+            />
+          ))}
+        </div>
       </div>
     </div>
   )
