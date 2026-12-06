@@ -1185,11 +1185,11 @@ export default function Addresses({
 
             {/* Gift Note Input (when gift wrap is checked) */}
             {giftWrap && (
-              <div className="rounded-2xl border border-rose-200 bg-rose-50/45 p-3.5 space-y-1.5">
+              <div className={`${giftStyles.notePanel} rounded-2xl border-2 border-[#C98484]/40 bg-gradient-to-br from-rose-50/80 via-white to-amber-50/40 p-4 space-y-2 shadow-xs`}>
                 <div className="flex items-center justify-between gap-2">
-                  <label className="text-[11px] font-extrabold text-rose-900 flex items-center gap-1.5">
-                    <Gift className="h-3.5 w-3.5 text-[#C98484]" />
-                    <span>Hediye Notunuz (İsteğe bağlı)</span>
+                  <label className="text-xs font-extrabold text-rose-950 flex items-center gap-1.5">
+                    <Gift className="h-4 w-4 text-[#C98484]" />
+                    <span>Özel Hediye Kartı Notunuz (İsteğe bağlı)</span>
                   </label>
                   <div className="flex items-center gap-2 text-[10px]">
                     {giftSaving && (
@@ -1207,48 +1207,106 @@ export default function Addresses({
                   value={giftNote}
                   onChange={(e) => setGiftNote(e.target.value)}
                   onBlur={() => void persistGiftWrap(giftWrap, giftNote)}
-                  placeholder="Örn: Mutlu yıllar! Sağlık ve huzur dolu bir yıl dilerim..."
-                  className="w-full rounded-xl border border-rose-200 bg-white p-2.5 text-xs text-slate-800 outline-none focus:border-[#C98484] focus:ring-2 focus:ring-[#C98484]/15 transition-all resize-none"
+                  placeholder="Sevdiklerinize özel mesajınızı yazın — özenle hediye kartına eklenir..."
+                  className="w-full rounded-xl border border-rose-200 bg-white p-3 text-xs text-slate-800 outline-none focus:border-[#C98484] focus:ring-2 focus:ring-[#C98484]/20 transition-all resize-none"
                 />
               </div>
             )}
 
-            {/* Action Row: Gift Wrap Toggle (Left) + Submit Button (Right) */}
-            <div className="pt-2 flex flex-col sm:flex-row items-stretch gap-3">
+            {/* Action Row: Showy Animated Gift Wrap Box (Left) + Submit Button (Right) */}
+            <div className="pt-2 flex flex-col sm:flex-row items-stretch gap-3.5">
               <label
-                className={`${giftStyles.giftBox} ${giftWrap ? giftStyles.giftBoxChecked : ""} flex items-center justify-center sm:justify-start gap-2.5 h-12 px-4 rounded-2xl border-2 cursor-pointer select-none transition-all shrink-0 ${
-                  giftWrap
-                    ? "border-[#C98484] bg-rose-50 text-rose-900 shadow-xs"
-                    : "border-[#C98484]/60 bg-rose-50/45 hover:border-[#C98484] hover:bg-rose-50/80 text-slate-800"
-                }`}
-                title="Siparişiniz özenli hediye paketiyle ücretsiz olarak hazırlanır"
+                className={`${giftStyles.giftBox} ${giftWrap ? giftStyles.giftBoxChecked : ""} rounded-2xl cursor-pointer select-none sm:min-w-[295px] shrink-0`}
+                title="Siparişiniz özel kurdeleli hediye paketiyle ücretsiz olarak hazırlanır"
               >
-                <input
-                  type="checkbox"
-                  checked={giftWrap}
-                  onChange={(e) => {
-                    const checked = e.target.checked
-                    setGiftWrap(checked)
-                    void persistGiftWrap(checked, checked ? giftNote : "")
-                  }}
-                  className="h-4 w-4 shrink-0 rounded border-slate-300 text-[#C98484] focus:ring-[#C98484] accent-[#C98484] cursor-pointer"
-                />
-                <Gift className={`${giftStyles.giftIcon} h-4 w-4 shrink-0 text-[#C98484]`} />
-                <span className="text-xs sm:text-[13px] font-extrabold whitespace-nowrap">
-                  Hediye Paketi
-                </span>
-                <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700">
-                  Ücretsiz
-                </span>
+                <div className={`${giftStyles.giftBoxInner} flex items-center gap-3.5 px-4 py-3 min-h-[64px]`}>
+                  <input
+                    type="checkbox"
+                    checked={giftWrap}
+                    onChange={(e) => {
+                      const checked = e.target.checked
+                      setGiftWrap(checked)
+                      void persistGiftWrap(checked, checked ? giftNote : "")
+                    }}
+                    className="h-5 w-5 shrink-0 rounded-md border-rose-300 text-[#C98484] focus:ring-[#C98484] accent-[#C98484] cursor-pointer"
+                  />
+
+                  {/* Animated custom SVG Gift Box with opening lid, sparkles & confetti */}
+                  <div className={giftStyles.giftIconWrap} aria-hidden="true">
+                    <span className={`${giftStyles.sparkle} ${giftStyles.sparkle1}`} />
+                    <span className={`${giftStyles.sparkle} ${giftStyles.sparkle2}`} />
+                    <span className={`${giftStyles.sparkle} ${giftStyles.sparkle3}`} />
+                    {giftWrap && (
+                      <>
+                        <span className={`${giftStyles.confetti} ${giftStyles.c1}`} />
+                        <span className={`${giftStyles.confetti} ${giftStyles.c2}`} />
+                        <span className={`${giftStyles.confetti} ${giftStyles.c3}`} />
+                        <span className={`${giftStyles.confetti} ${giftStyles.c4}`} />
+                        <span className={`${giftStyles.confetti} ${giftStyles.c5}`} />
+                        <span className={`${giftStyles.confetti} ${giftStyles.c6}`} />
+                        <span className={`${giftStyles.confetti} ${giftStyles.c7}`} />
+                        <span className={`${giftStyles.confetti} ${giftStyles.c8}`} />
+                      </>
+                    )}
+                    <svg className={giftStyles.giftSvg} viewBox="0 0 36 36" fill="none">
+                      {/* Box Base */}
+                      <rect x="6" y="15" width="24" height="16" rx="3" fill="#E3979B" />
+                      <rect x="6" y="15" width="24" height="16" rx="3" fill="url(#zkGiftBoxGrad)" />
+                      {/* Vertical Ribbon on Base */}
+                      <rect x="15.5" y="15" width="5" height="16" fill="#F4C97A" />
+                      {/* Animated Lid + Bow */}
+                      <g className={giftStyles.giftLid}>
+                        <rect x="4" y="10.5" width="28" height="5.5" rx="2" fill="#C96D77" />
+                        <rect x="15.5" y="10.5" width="5" height="5.5" fill="#F6D58B" />
+                        {/* Bow Loops */}
+                        <path
+                          d="M18 10.5C15.2 10.5 11.2 8.9 11.2 6.4C11.2 4.6 12.9 3.8 14.6 4.6C16.3 5.4 17.5 8 18 10.5Z"
+                          fill="#F4C97A"
+                          stroke="#D89D3B"
+                          strokeWidth="1"
+                        />
+                        <path
+                          d="M18 10.5C20.8 10.5 24.8 8.9 24.8 6.4C24.8 4.6 23.1 3.8 21.4 4.6C19.7 5.4 18.5 8 18 10.5Z"
+                          fill="#F4C97A"
+                          stroke="#D89D3B"
+                          strokeWidth="1"
+                        />
+                        <circle cx="18" cy="10.2" r="2.1" fill="#FFE4A3" stroke="#D89D3B" strokeWidth="0.9" />
+                      </g>
+                      <defs>
+                        <linearGradient id="zkGiftBoxGrad" x1="6" y1="15" x2="30" y2="31" gradientUnits="userSpaceOnUse">
+                          <stop stopColor="#E79EA2" />
+                          <stop offset="1" stopColor="#C9737B" />
+                        </linearGradient>
+                      </defs>
+                    </svg>
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[13px] sm:text-sm font-black text-rose-950 tracking-tight whitespace-nowrap">
+                        Hediye Paketi
+                      </span>
+                      <span className={`${giftStyles.freeBadge} rounded-full px-2 py-0.5 text-[9.5px] font-black uppercase tracking-wider`}>
+                        Ücretsiz
+                      </span>
+                    </div>
+                    <span className="block text-[11px] font-semibold text-rose-800/80 leading-tight mt-0.5">
+                      {giftWrap
+                        ? "Özel kurdeleli paket seçildi ✨"
+                        : "Kurdeleli özel paket + not kartı"}
+                    </span>
+                  </div>
+                </div>
               </label>
 
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="flex-1 h-12 rounded-2xl bg-[#C98484] hover:bg-rose-600 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-rose-500/25 transition-all transform hover:-translate-y-0.5 cursor-pointer disabled:opacity-50"
+                className="flex-1 min-h-[64px] rounded-2xl bg-[#C98484] hover:bg-rose-600 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-rose-500/25 transition-all transform hover:-translate-y-0.5 cursor-pointer disabled:opacity-50"
               >
                 {isSubmitting ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loader2 className="h-5 w-5 animate-spin" />
                 ) : (
                   <>
                     <span>Ödeme Adımına Geç</span>

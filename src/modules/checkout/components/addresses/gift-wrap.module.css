@@ -1,45 +1,160 @@
 .giftBox {
   position: relative;
-  overflow: hidden;
-  animation: zkGiftGlow 3.2s ease-in-out infinite;
+  overflow: visible;
+  background: linear-gradient(135deg, #fff5f7 0%, #ffe8ee 48%, #fff8ec 100%);
+  border: 2px solid #d98c92;
+  box-shadow:
+    0 8px 24px -6px rgba(201, 132, 132, 0.36),
+    0 0 0 0 rgba(201, 132, 132, 0.28);
+  animation: zkGiftPulse 2.4s ease-in-out infinite;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease, background 0.25s ease;
 }
 
-.giftBox::after {
+.giftBox:hover {
+  transform: translateY(-2px) scale(1.015);
+  border-color: #c96d77;
+  box-shadow:
+    0 12px 28px -6px rgba(201, 109, 119, 0.45),
+    0 0 0 4px rgba(201, 132, 132, 0.16);
+}
+
+.giftBoxInner {
+  position: relative;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+/* Bold golden-rose diagonal shimmer sweep */
+.giftBoxInner::after {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: -20%;
   background: linear-gradient(
     112deg,
-    transparent 20%,
-    rgba(255, 255, 255, 0.72) 48%,
-    rgba(201, 132, 132, 0.14) 55%,
-    transparent 80%
+    transparent 24%,
+    rgba(255, 255, 255, 0.85) 46%,
+    rgba(246, 211, 138, 0.42) 52%,
+    rgba(255, 255, 255, 0.85) 58%,
+    transparent 76%
   );
   transform: translateX(-140%);
   pointer-events: none;
-  animation: zkGiftShimmer 4.2s ease-in-out infinite;
+  animation: zkGiftShimmer 3.1s ease-in-out infinite;
 }
 
 .giftBoxChecked {
+  background: linear-gradient(135deg, #fff0f3 0%, #ffe0e8 50%, #fff4db 100%);
+  border-color: #b85d68;
+  box-shadow:
+    0 10px 28px -6px rgba(184, 93, 104, 0.42),
+    0 0 0 3px rgba(201, 132, 132, 0.22);
   animation: none;
 }
 
-.giftBoxChecked::after {
+.giftBoxChecked .giftBoxInner::after {
+  animation: zkGiftShimmer 5.5s ease-in-out infinite;
+  opacity: 0.55;
+}
+
+/* Animated 3D-feel SVG gift box */
+.giftIconWrap {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #ffffff 0%, #ffe9ef 100%);
+  border: 1.5px solid rgba(201, 132, 132, 0.35);
+  box-shadow: 0 4px 12px rgba(201, 132, 132, 0.22);
+}
+
+.giftSvg {
+  width: 30px;
+  height: 30px;
+  overflow: visible;
+  transform-origin: 50% 85%;
+  animation: zkGiftBounce 2.6s ease-in-out infinite;
+}
+
+.giftLid {
+  transform-origin: 50% 42%;
+  animation: zkLidPeek 2.6s ease-in-out infinite;
+}
+
+.giftBoxChecked .giftSvg {
+  animation: zkGiftCelebrate 0.6s cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+.giftBoxChecked .giftLid {
   animation: none;
+  transform: translateY(-4.5px) rotate(-14deg);
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Floating ambient sparkles above the gift box */
+.sparkle {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #fff8d6 0%, #f0b85a 55%, transparent 100%);
   opacity: 0;
+  animation: zkSparkleFloat 2.6s ease-in-out infinite;
 }
 
-.giftIcon {
-  transform-origin: center bottom;
-  animation: zkGiftWiggle 3.2s ease-in-out infinite;
+.sparkle1 { width: 7px; height: 7px; top: 1px; left: 6px; animation-delay: 0.2s; }
+.sparkle2 { width: 6px; height: 6px; top: -2px; right: 6px; animation-delay: 0.55s; background: radial-gradient(circle, #ffffff 0%, #e07b8a 60%, transparent 100%); }
+.sparkle3 { width: 5px; height: 5px; top: 6px; right: 1px; animation-delay: 0.9s; }
+
+/* Celebration confetti burst when user checks the gift wrap */
+.confetti {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  pointer-events: none;
+  opacity: 0;
+  animation: zkConfettiBurst 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-.giftBoxChecked .giftIcon {
-  animation: zkGiftPop 0.42s cubic-bezier(0.22, 1, 0.36, 1) 1;
+.c1 { background: #e86b7d; --tx: -34px; --ty: -36px; --rot: -45deg; }
+.c2 { background: #f2b84b; --tx: 32px;  --ty: -38px; --rot: 55deg;  border-radius: 9999px; }
+.c3 { background: #c98484; --tx: -42px; --ty: -12px; --rot: -80deg; }
+.c4 { background: #f6d365; --tx: 42px;  --ty: -14px; --rot: 75deg;  }
+.c5 { background: #ff8fa3; --tx: -18px; --ty: -46px; --rot: 30deg;  border-radius: 9999px; }
+.c6 { background: #d4a373; --tx: 16px;  --ty: -44px; --rot: -35deg; }
+.c7 { background: #e63946; --tx: -28px; --ty: 18px;  --rot: 60deg;  border-radius: 9999px; }
+.c8 { background: #f4a261; --tx: 30px;  --ty: 16px;  --rot: -50deg; }
+
+.freeBadge {
+  background: linear-gradient(135deg, #c96d77 0%, #e08e79 100%);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(201, 109, 119, 0.35);
+}
+
+.notePanel {
+  animation: zkNoteReveal 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes zkGiftPulse {
+  0%, 100% {
+    box-shadow:
+      0 8px 22px -6px rgba(201, 132, 132, 0.34),
+      0 0 0 0 rgba(201, 132, 132, 0.32);
+  }
+  50% {
+    box-shadow:
+      0 12px 28px -6px rgba(201, 109, 119, 0.48),
+      0 0 0 6px rgba(201, 132, 132, 0.14);
+  }
 }
 
 @keyframes zkGiftShimmer {
-  0%, 58% {
+  0%, 42% {
     transform: translateX(-140%);
   }
   100% {
@@ -47,50 +162,103 @@
   }
 }
 
-@keyframes zkGiftWiggle {
-  0%, 70%, 100% {
-    transform: rotate(0deg) scale(1);
+@keyframes zkGiftBounce {
+  0%, 52%, 100% {
+    transform: translateY(0) rotate(0deg) scale(1);
+  }
+  60% {
+    transform: translateY(-4px) rotate(-9deg) scale(1.1);
+  }
+  68% {
+    transform: translateY(-1px) rotate(9deg) scale(1.12);
+  }
+  76% {
+    transform: translateY(-3px) rotate(-6deg) scale(1.07);
+  }
+  84% {
+    transform: translateY(0) rotate(4deg) scale(1.03);
+  }
+}
+
+@keyframes zkLidPeek {
+  0%, 54%, 100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  64% {
+    transform: translateY(-4px) rotate(-10deg);
+  }
+  74% {
+    transform: translateY(-3px) rotate(8deg);
+  }
+  84% {
+    transform: translateY(-1px) rotate(-3deg);
+  }
+}
+
+@keyframes zkGiftCelebrate {
+  0% {
+    transform: scale(0.86);
+  }
+  45% {
+    transform: scale(1.22) translateY(-4px);
   }
   75% {
-    transform: rotate(-12deg) scale(1.12);
-  }
-  81% {
-    transform: rotate(12deg) scale(1.14);
-  }
-  87% {
-    transform: rotate(-8deg) scale(1.08);
-  }
-  93% {
-    transform: rotate(6deg) scale(1.04);
-  }
-}
-
-@keyframes zkGiftGlow {
-  0%, 100% {
-    box-shadow: 0 0 0 0 rgba(201, 132, 132, 0.08);
-  }
-  50% {
-    box-shadow: 0 0 0 4px rgba(201, 132, 132, 0.2);
-  }
-}
-
-@keyframes zkGiftPop {
-  0% {
-    transform: scale(0.85);
-  }
-  55% {
-    transform: scale(1.24) rotate(-8deg);
+    transform: scale(0.96);
   }
   100% {
-    transform: scale(1) rotate(0deg);
+    transform: scale(1);
+  }
+}
+
+@keyframes zkSparkleFloat {
+  0%, 48%, 100% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.4);
+  }
+  66% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.2);
+  }
+  86% {
+    opacity: 0.7;
+    transform: translateY(-8px) scale(0.8);
+  }
+}
+
+@keyframes zkConfettiBurst {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.5) rotate(0deg);
+  }
+  65% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1.15) rotate(var(--rot));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--tx) * 1.25), calc(-50% + var(--ty) * 1.25 + 8px)) scale(0.6) rotate(calc(var(--rot) * 1.6));
+  }
+}
+
+@keyframes zkNoteReveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .giftBox,
-  .giftBox::after,
-  .giftIcon,
-  .giftBoxChecked .giftIcon {
-    animation: none;
+  .giftBoxInner::after,
+  .giftSvg,
+  .giftLid,
+  .sparkle,
+  .confetti,
+  .notePanel {
+    animation: none !important;
   }
 }
