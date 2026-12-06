@@ -1182,12 +1182,69 @@ export default function Addresses({
               </div>
             )}
 
-            {/* Action Submit Button */}
-            <div className="pt-2">
+            {/* Gift Note Input (when gift wrap is checked) */}
+            {giftWrap && (
+              <div className="rounded-2xl border border-rose-200 bg-rose-50/45 p-3.5 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-[11px] font-extrabold text-rose-900 flex items-center gap-1.5">
+                    <Gift className="h-3.5 w-3.5 text-[#C98484]" />
+                    <span>Hediye Notunuz (İsteğe bağlı)</span>
+                  </label>
+                  <div className="flex items-center gap-2 text-[10px]">
+                    {giftSaving && (
+                      <span className="font-semibold text-slate-400">Kaydediliyor...</span>
+                    )}
+                    {!giftSaving && giftSaved && (
+                      <span className="font-bold text-emerald-600">✓ Kaydedildi</span>
+                    )}
+                    <span className="text-slate-400">{giftNote.length}/300</span>
+                  </div>
+                </div>
+                <textarea
+                  rows={2}
+                  maxLength={300}
+                  value={giftNote}
+                  onChange={(e) => setGiftNote(e.target.value)}
+                  onBlur={() => void persistGiftWrap(giftWrap, giftNote)}
+                  placeholder="Örn: Mutlu yıllar! Sağlık ve huzur dolu bir yıl dilerim..."
+                  className="w-full rounded-xl border border-rose-200 bg-white p-2.5 text-xs text-slate-800 outline-none focus:border-[#C98484] focus:ring-2 focus:ring-[#C98484]/15 transition-all resize-none"
+                />
+              </div>
+            )}
+
+            {/* Action Row: Gift Wrap Toggle (Left) + Submit Button (Right) */}
+            <div className="pt-2 flex flex-col sm:flex-row items-stretch gap-3">
+              <label
+                className={`flex items-center justify-center sm:justify-start gap-2.5 h-12 px-4 rounded-2xl border-2 cursor-pointer select-none transition-all shrink-0 ${
+                  giftWrap
+                    ? "border-[#C98484] bg-rose-50 text-rose-900 shadow-xs"
+                    : "border-rose-200/90 bg-rose-50/35 hover:border-[#C98484] hover:bg-rose-50/70 text-slate-800"
+                }`}
+                title="Siparişiniz özenli hediye paketiyle ücretsiz olarak hazırlanır"
+              >
+                <input
+                  type="checkbox"
+                  checked={giftWrap}
+                  onChange={(e) => {
+                    const checked = e.target.checked
+                    setGiftWrap(checked)
+                    void persistGiftWrap(checked, checked ? giftNote : "")
+                  }}
+                  className="h-4 w-4 shrink-0 rounded border-slate-300 text-[#C98484] focus:ring-[#C98484] accent-[#C98484] cursor-pointer"
+                />
+                <Gift className="h-4 w-4 shrink-0 text-[#C98484]" />
+                <span className="text-xs sm:text-[13px] font-extrabold whitespace-nowrap">
+                  Hediye Paketi
+                </span>
+                <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700">
+                  Ücretsiz
+                </span>
+              </label>
+
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full h-12 rounded-2xl bg-[#C98484] hover:bg-rose-600 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-rose-500/25 transition-all transform hover:-translate-y-0.5 cursor-pointer disabled:opacity-50"
+                className="flex-1 h-12 rounded-2xl bg-[#C98484] hover:bg-rose-600 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-rose-500/25 transition-all transform hover:-translate-y-0.5 cursor-pointer disabled:opacity-50"
               >
                 {isSubmitting ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -1201,85 +1258,43 @@ export default function Addresses({
             </div>
           </form>
         ) : (
-          <div className="flex items-center justify-between text-xs font-medium text-slate-600">
-            <span>
-              {defaultFirstName} {defaultLastName} — {defaultAddress1}, {selectedCity} / {selectedDistrict}
-            </span>
-            <button
-              type="button"
-              onClick={() => router.push(pathname + "?step=address")}
-              className="text-xs font-bold text-[#C98484] hover:underline"
-            >
-              Düzenle
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* STEP: HEDİYE PAKETİ */}
-      <div
-        className={`rounded-none sm:rounded-3xl border-x-0 sm:border border-y p-4 sm:p-6 shadow-none sm:shadow-soft transition-colors ${
-          giftWrap
-            ? "border-[#C98484]/60 bg-rose-50/40"
-            : "border-slate-200/80 sm:border-slate-100 bg-white"
-        }`}
-      >
-        <label className="flex items-start gap-3.5 cursor-pointer select-none">
-          <input
-            type="checkbox"
-            checked={giftWrap}
-            onChange={(e) => {
-              const checked = e.target.checked
-              setGiftWrap(checked)
-              void persistGiftWrap(checked, checked ? giftNote : "")
-            }}
-            className="mt-1 h-5 w-5 shrink-0 rounded border-slate-300 text-[#C98484] focus:ring-[#C98484] accent-[#C98484] cursor-pointer"
-          />
-          <div className="flex-1 min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-rose-100/80 text-[#C98484]">
-                <Gift className="h-4 w-4" />
+          <div className="space-y-3">
+            <div className="flex items-center justify-between text-xs font-medium text-slate-600">
+              <span>
+                {defaultFirstName} {defaultLastName} — {defaultAddress1}, {selectedCity} / {selectedDistrict}
               </span>
-              <span className="text-sm font-extrabold text-slate-900">
-                Hediye Paketi İstiyorum
-              </span>
-              <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-700">
-                Ücretsiz
-              </span>
-              {giftSaving && (
-                <span className="text-[11px] font-semibold text-slate-400">
-                  Kaydediliyor...
-                </span>
-              )}
-              {!giftSaving && giftSaved && (
-                <span className="text-[11px] font-bold text-emerald-600">
-                  ✓ Kaydedildi
-                </span>
-              )}
+              <button
+                type="button"
+                onClick={() => router.push(pathname + "?step=address")}
+                className="text-xs font-bold text-[#C98484] hover:underline"
+              >
+                Düzenle
+              </button>
             </div>
-            <p className="mt-1.5 text-xs font-medium text-slate-500">
-              Siparişiniz özenle hediye paketi yapılarak gönderilir. İsterseniz aşağıya hediye notunuzu ekleyebilirsiniz.
-            </p>
-          </div>
-        </label>
 
-        {giftWrap && (
-          <div className="mt-4 pl-8 sm:pl-9 space-y-1.5">
-            <label className="block text-[11px] font-bold text-slate-700">
-              Hediye Notunuz (İsteğe bağlı)
-            </label>
-            <textarea
-              rows={2}
-              maxLength={300}
-              value={giftNote}
-              onChange={(e) => setGiftNote(e.target.value)}
-              onBlur={() => void persistGiftWrap(giftWrap, giftNote)}
-              placeholder="Örn: Mutlu yıllar! Sağlık ve huzur dolu bir yıl dilerim..."
-              className="w-full rounded-xl border border-rose-200 bg-white p-3 text-xs text-slate-800 outline-none focus:border-[#C98484] focus:ring-2 focus:ring-[#C98484]/15 transition-all resize-none"
-            />
-            <div className="flex items-center justify-between text-[10px] text-slate-400">
-              <span>Notunuz özel hediye kartına yazılarak pakete eklenir.</span>
-              <span>{giftNote.length}/300</span>
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-rose-200/80 bg-rose-50/40 px-3.5 py-2.5">
+              <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={giftWrap}
+                  onChange={(e) => {
+                    const checked = e.target.checked
+                    setGiftWrap(checked)
+                    void persistGiftWrap(checked, checked ? giftNote : "")
+                  }}
+                  className="h-4 w-4 rounded border-slate-300 text-[#C98484] accent-[#C98484] cursor-pointer"
+                />
+                <Gift className="h-4 w-4 text-[#C98484]" />
+                <span className="text-xs font-extrabold text-slate-800">Hediye Paketi İstiyorum</span>
+                <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700">
+                  Ücretsiz
+                </span>
+              </label>
+              {giftWrap && giftNote && (
+                <span className="text-[11px] font-medium italic text-rose-800 truncate max-w-[260px]">
+                  Not: “{giftNote}”
+                </span>
+              )}
             </div>
           </div>
         )}
