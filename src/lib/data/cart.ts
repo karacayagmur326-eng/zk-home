@@ -885,6 +885,36 @@ export async function setAddresses(
   return { success: true }
 }
 
+export async function setCartGiftWrap({
+  giftWrap,
+  giftNote,
+}: {
+  giftWrap: boolean
+  giftNote?: string
+}): Promise<{ success: boolean; error?: string }> {
+  try {
+    const cartId = await getCartId()
+    if (!cartId) return { success: false, error: "Sepet bulunamadı." }
+    const cleanNote = giftWrap ? String(giftNote || "").trim().slice(0, 300) : ""
+    await query(
+      `UPDATE store_cart
+       SET metadata = COALESCE(metadata, '{}'::jsonb) || $2::jsonb,
+           updated_at = NOW()
+       WHERE id = $1 AND completed_at IS NULL`,
+      [
+        cartId,
+        JSON.stringify({
+          gift_wrap: Boolean(giftWrap),
+          gift_note: cleanNote,
+        }),
+      ]
+    )
+    return { success: true }
+  } catch {
+    return { success: false, error: "Hediye paketi tercihi kaydedilemedi." }
+  }
+}
+
 export async function placeOrder(cartId?: string) {
   const id = cartId || (await getCartId())
   if (!id) throw new Error("Sepet bulunamadı.")

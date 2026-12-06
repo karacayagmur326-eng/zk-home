@@ -145,6 +145,16 @@ export default function OrderCompletedTemplate({
                 <p className="text-xs text-slate-500 mt-0.5">
                   Sipariş güncellemeleri <strong className="text-slate-700">{order.email}</strong> adresine iletilmektedir.
                 </p>
+                {Boolean((order as any).metadata?.gift_wrap) && (
+                  <div className="mt-2 inline-flex flex-wrap items-center gap-2 rounded-xl border border-rose-200 bg-rose-50/80 px-3 py-1.5 text-xs font-bold text-rose-800">
+                    <span>🎁 Hediye Paketi ile Hazırlanacaktır</span>
+                    {(order as any).metadata?.gift_note && (
+                      <span className="font-medium text-rose-700">
+                        · Not: “{(order as any).metadata.gift_note}”
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
 

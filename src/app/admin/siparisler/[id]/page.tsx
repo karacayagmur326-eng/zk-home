@@ -39,6 +39,7 @@ import {
   Save,
   Lock,
   RefreshCw,
+  Gift,
 } from "lucide-react"
 
 interface OrderItem {
@@ -106,6 +107,8 @@ interface OrderDetail {
       payment_method?: string
       source?: string
       views?: number
+      gift_wrap?: boolean
+      gift_note?: string
     } | null
     created_at: string
     updated_at: string
@@ -502,6 +505,12 @@ export default function AdminOrderDetailPage({
               <h1 className="text-2xl font-black text-slate-900 tracking-tight">
                 Sipariş #{displayCode}
               </h1>
+              {Boolean(metadata.gift_wrap) && (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-gradient-to-r from-rose-500 to-pink-500 text-white shadow-sm">
+                  <Gift className="w-3.5 h-3.5" />
+                  HEDİYE PAKETİ
+                </span>
+              )}
               <span className={`px-3 py-1 rounded-full text-xs font-extrabold border ${
                 order.payment_status === "refunded"
                   ? "bg-rose-100 text-rose-800 border-rose-200"
@@ -588,6 +597,41 @@ export default function AdminOrderDetailPage({
             </button>
           </div>
         </div>
+
+        {/* ─── GIFT WRAP HIGHLIGHT BANNER (ALSO VISIBLE ON PRINT) ─── */}
+        {Boolean(metadata.gift_wrap) && (
+          <div className="mb-6 rounded-2xl border-2 border-rose-300 bg-gradient-to-r from-rose-50 via-pink-50 to-rose-50 p-4 sm:p-5 shadow-xs">
+            <div className="flex items-start gap-3.5">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 to-pink-500 text-white shadow-sm">
+                <Gift className="w-5 h-5" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-black text-rose-900 tracking-tight">
+                    Bu sipariş HEDİYE PAKETİ ile hazırlanmalıdır!
+                  </span>
+                  <span className="rounded-full bg-rose-600 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">
+                    Özel Paketleme
+                  </span>
+                </div>
+                {metadata.gift_note ? (
+                  <div className="mt-2.5 rounded-xl border border-rose-200/90 bg-white/90 px-4 py-2.5">
+                    <span className="block text-[10px] font-extrabold uppercase tracking-wider text-rose-500 mb-0.5">
+                      Müşteri Hediye Notu
+                    </span>
+                    <p className="text-xs sm:text-sm font-semibold italic text-slate-800 whitespace-pre-wrap">
+                      “{metadata.gift_note}”
+                    </p>
+                  </div>
+                ) : (
+                  <p className="mt-1 text-xs font-medium text-rose-700/80">
+                    Müşteri hediye notu eklememiş; standart özenli hediye paketi hazırlanmalıdır.
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* ─── 3-COLUMN UNIFIED MAIN GRID ─── */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">

@@ -5,7 +5,8 @@ import FeedbackPopup from "@modules/common/components/feedback-popup"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { HttpTypes } from "@medusajs/types"
-import { setAddresses, setShippingMethod } from "@lib/data/cart"
+import { setAddresses, setShippingMethod, setCartGiftWrap } from "@lib/data/cart"
+import { Gift } from "lucide-react"
 import { TURKEY_CITIES, getDistrictsForCity } from "@lib/util/turkey-cities"
 import {
   MapPin,
@@ -55,6 +56,35 @@ export default function Addresses({
   const isAddressOpen = currentStep === "address"
 
   const [activeLegalModal, setActiveLegalModal] = useState<"on-bilgilendirme" | "mesafeli-satis" | null>(null)
+  const initialCartMeta = ((cart as any)?.metadata || {}) as Record<string, any>
+  const [giftWrap, setGiftWrap] = useState<boolean>(Boolean(initialCartMeta.gift_wrap))
+  const [giftNote, setGiftNote] = useState<string>(String(initialCartMeta.gift_note || ""))
+  const [giftSaving, setGiftSaving] = useState(false)
+  const [giftSaved, setGiftSaved] = useState(false)
+
+  const persistGiftWrap = async (nextEnabled: boolean, nextNote: string) => {
+    setGiftSaving(true)
+    setGiftSaved(false)
+    try {
+      const res = await setCartGiftWrap({ giftWrap: nextEnabled, giftNote: nextNote })
+      if (res.success) {
+        setGiftSaved(true)
+        setTimeout(() => setGiftSaved(false), 2000)
+      }
+    } finally {
+      setGiftSaving(false)
+    }
+  }
+
+  useEffect(() => {
+    if (!giftWrap) return
+    if (giftNote === String(initialCartMeta.gift_note || "")) return
+    const timer = setTimeout(() => {
+      void persistGiftWrap(true, giftNote)
+    }, 600)
+    return () => clearTimeout(timer)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [giftNote, giftWrap])
 
   // Find customer's default shipping address or first saved address
   const savedAddress =
@@ -1182,6 +1212,75 @@ export default function Addresses({
             >
               Düzenle
             </button>
+          </div>
+        )}
+      </div>
+
+      {/* STEP: HEDİYE PAKETİ */}
+      <div
+        className={`rounded-none sm:rounded-3xl border-x-0 sm:border border-y p-4 sm:p-6 shadow-none sm:shadow-soft transition-colors ${
+          giftWrap
+            ? "border-[#C98484]/60 bg-rose-50/40"
+            : "border-slate-200/80 sm:border-slate-100 bg-white"
+        }`}
+      >
+        <label className="flex items-start gap-3.5 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={giftWrap}
+            onChange={(e) => {
+              const checked = e.target.checked
+              setGiftWrap(checked)
+              void persistGiftWrap(checked, checked ? giftNote : "")
+            }}
+            className="mt-1 h-5 w-5 shrink-0 rounded border-slate-300 text-[#C98484] focus:ring-[#C98484] accent-[#C98484] cursor-pointer"
+          />
+          <div className="flex-1 min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-rose-100/80 text-[#C98484]">
+                <Gift className="h-4 w-4" />
+              </span>
+              <span className="text-sm font-extrabold text-slate-900">
+                Hediye Paketi İstiyorum
+              </span>
+              <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-700">
+                Ücretsiz
+              </span>
+              {giftSaving && (
+                <span className="text-[11px] font-semibold text-slate-400">
+                  Kaydediliyor...
+                </span>
+              )}
+              {!giftSaving && giftSaved && (
+                <span className="text-[11px] font-bold text-emerald-600">
+                  ✓ Kaydedildi
+                </span>
+              )}
+            </div>
+            <p className="mt-1.5 text-xs font-medium text-slate-500">
+              Siparişiniz özenle hediye paketi yapılarak gönderilir. İsterseniz aşağıya hediye notunuzu ekleyebilirsiniz.
+            </p>
+          </div>
+        </label>
+
+        {giftWrap && (
+          <div className="mt-4 pl-8 sm:pl-9 space-y-1.5">
+            <label className="block text-[11px] font-bold text-slate-700">
+              Hediye Notunuz (İsteğe bağlı)
+            </label>
+            <textarea
+              rows={2}
+              maxLength={300}
+              value={giftNote}
+              onChange={(e) => setGiftNote(e.target.value)}
+              onBlur={() => void persistGiftWrap(giftWrap, giftNote)}
+              placeholder="Örn: Mutlu yıllar! Sağlık ve huzur dolu bir yıl dilerim..."
+              className="w-full rounded-xl border border-rose-200 bg-white p-3 text-xs text-slate-800 outline-none focus:border-[#C98484] focus:ring-2 focus:ring-[#C98484]/15 transition-all resize-none"
+            />
+            <div className="flex items-center justify-between text-[10px] text-slate-400">
+              <span>Notunuz özel hediye kartına yazılarak pakete eklenir.</span>
+              <span>{giftNote.length}/300</span>
+            </div>
           </div>
         )}
       </div>

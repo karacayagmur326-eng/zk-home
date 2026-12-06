@@ -30,6 +30,7 @@ import {
   FileText,
   CalendarDays,
 } from "@lib/icons"
+import { Gift } from "lucide-react"
 
 type Order = {
   id: string
@@ -47,6 +48,10 @@ type Order = {
   invoice_status?: string
   invoice_number?: string
   shipping_address?: any
+  metadata?: {
+    gift_wrap?: boolean
+    gift_note?: string
+  } | null
 }
 
 type OrderSummary = {
@@ -514,8 +519,18 @@ export default function OrdersPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 font-medium">
-                    {orders.map((order) => (
-                      <tr key={order.id} className="hover:bg-slate-50/60 transition-colors">
+                    {orders.map((order) => {
+                      const isGiftWrap = Boolean(order.metadata?.gift_wrap)
+                      const giftNote = order.metadata?.gift_note || ""
+                      return (
+                      <tr
+                        key={order.id}
+                        className={`transition-colors ${
+                          isGiftWrap
+                            ? "bg-rose-50/55 hover:bg-rose-50/90"
+                            : "hover:bg-slate-50/60"
+                        }`}
+                      >
                         <td className="p-3">
                           <input
                             type="checkbox"
@@ -531,6 +546,15 @@ export default function OrdersPage() {
                           >
                             #{String(order.display_id || 0).padStart(4, "0")}
                           </Link>
+                          {isGiftWrap && (
+                            <span
+                              title={giftNote ? `Hediye Notu: ${giftNote}` : "Hediye Paketi İstendi"}
+                              className="mt-1 inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-rose-500 to-pink-500 px-2 py-0.5 text-[10px] font-extrabold text-white shadow-xs"
+                            >
+                              <Gift className="h-3 w-3 shrink-0" />
+                              <span>Hediye Paketi</span>
+                            </span>
+                          )}
                         </td>
                         <td className="p-3 text-slate-800 font-bold">
                           {(() => {
@@ -619,7 +643,7 @@ export default function OrdersPage() {
                           </div>
                         </td>
                       </tr>
-                    ))}
+                    )})}
                   </tbody>
                 </table>
               </div>

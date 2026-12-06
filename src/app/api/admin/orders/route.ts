@@ -156,7 +156,7 @@ export async function GET(req: NextRequest) {
       query(
         `SELECT id,display_id,${effectiveOrderStatusSql} AS status,payment_status,${effectiveFulfillmentStatusSql} AS fulfillment_status,email,
                 currency_code,total,shipping_carrier,tracking_number,tracking_url,
-                invoice_type,invoice_status,invoice_number,shipping_address,created_at
+                invoice_type,invoice_status,invoice_number,shipping_address,metadata,created_at
          FROM store_order ${where}
          ORDER BY created_at DESC
          LIMIT $${queryParams.length - 1} OFFSET $${queryParams.length}`,
