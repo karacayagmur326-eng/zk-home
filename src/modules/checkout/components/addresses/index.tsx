@@ -7,6 +7,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { HttpTypes } from "@medusajs/types"
 import { setAddresses, setShippingMethod, setCartGiftWrap } from "@lib/data/cart"
 import { Gift } from "lucide-react"
+import giftStyles from "./gift-wrap.module.css"
 import { TURKEY_CITIES, getDistrictsForCity } from "@lib/util/turkey-cities"
 import {
   MapPin,
@@ -1215,10 +1216,10 @@ export default function Addresses({
             {/* Action Row: Gift Wrap Toggle (Left) + Submit Button (Right) */}
             <div className="pt-2 flex flex-col sm:flex-row items-stretch gap-3">
               <label
-                className={`flex items-center justify-center sm:justify-start gap-2.5 h-12 px-4 rounded-2xl border-2 cursor-pointer select-none transition-all shrink-0 ${
+                className={`${giftStyles.giftBox} ${giftWrap ? giftStyles.giftBoxChecked : ""} flex items-center justify-center sm:justify-start gap-2.5 h-12 px-4 rounded-2xl border-2 cursor-pointer select-none transition-all shrink-0 ${
                   giftWrap
                     ? "border-[#C98484] bg-rose-50 text-rose-900 shadow-xs"
-                    : "border-rose-200/90 bg-rose-50/35 hover:border-[#C98484] hover:bg-rose-50/70 text-slate-800"
+                    : "border-[#C98484]/60 bg-rose-50/45 hover:border-[#C98484] hover:bg-rose-50/80 text-slate-800"
                 }`}
                 title="Siparişiniz özenli hediye paketiyle ücretsiz olarak hazırlanır"
               >
@@ -1232,7 +1233,7 @@ export default function Addresses({
                   }}
                   className="h-4 w-4 shrink-0 rounded border-slate-300 text-[#C98484] focus:ring-[#C98484] accent-[#C98484] cursor-pointer"
                 />
-                <Gift className="h-4 w-4 shrink-0 text-[#C98484]" />
+                <Gift className={`${giftStyles.giftIcon} h-4 w-4 shrink-0 text-[#C98484]`} />
                 <span className="text-xs sm:text-[13px] font-extrabold whitespace-nowrap">
                   Hediye Paketi
                 </span>

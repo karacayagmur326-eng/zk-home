@@ -1,0 +1,96 @@
+.giftBox {
+  position: relative;
+  overflow: hidden;
+  animation: zkGiftGlow 3.2s ease-in-out infinite;
+}
+
+.giftBox::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    112deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.72) 48%,
+    rgba(201, 132, 132, 0.14) 55%,
+    transparent 80%
+  );
+  transform: translateX(-140%);
+  pointer-events: none;
+  animation: zkGiftShimmer 4.2s ease-in-out infinite;
+}
+
+.giftBoxChecked {
+  animation: none;
+}
+
+.giftBoxChecked::after {
+  animation: none;
+  opacity: 0;
+}
+
+.giftIcon {
+  transform-origin: center bottom;
+  animation: zkGiftWiggle 3.2s ease-in-out infinite;
+}
+
+.giftBoxChecked .giftIcon {
+  animation: zkGiftPop 0.42s cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+@keyframes zkGiftShimmer {
+  0%, 58% {
+    transform: translateX(-140%);
+  }
+  100% {
+    transform: translateX(160%);
+  }
+}
+
+@keyframes zkGiftWiggle {
+  0%, 70%, 100% {
+    transform: rotate(0deg) scale(1);
+  }
+  75% {
+    transform: rotate(-12deg) scale(1.12);
+  }
+  81% {
+    transform: rotate(12deg) scale(1.14);
+  }
+  87% {
+    transform: rotate(-8deg) scale(1.08);
+  }
+  93% {
+    transform: rotate(6deg) scale(1.04);
+  }
+}
+
+@keyframes zkGiftGlow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(201, 132, 132, 0.08);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(201, 132, 132, 0.2);
+  }
+}
+
+@keyframes zkGiftPop {
+  0% {
+    transform: scale(0.85);
+  }
+  55% {
+    transform: scale(1.24) rotate(-8deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .giftBox,
+  .giftBox::after,
+  .giftIcon,
+  .giftBoxChecked .giftIcon {
+    animation: none;
+  }
+}
