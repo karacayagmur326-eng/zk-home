@@ -268,16 +268,16 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
     resize()
 
     const isMobile = width < 768
-    // Starts lively (~55% active at t=0), then quickly intensifies over ~14s to full dense winter snowfall
+    // Starts fresh (~48% active at t=0), then rapidly intensifies & speeds up within ~6s
     const distantCount = isMobile ? 160 : 400
     const midCount = isMobile ? 150 : 370
     const nearCount = isMobile ? 55 : 145
     const bokehCount = isMobile ? 15 : 35
 
     const makeFlake = (depth: number, indexRatio: number): Flake => {
-      // First 55% are already falling immediately; remaining 45% quickly join between 0.5s and 14s
-      const initial = indexRatio < 0.55
-      const spawnAt = initial ? 0 : 0.5 + ((indexRatio - 0.55) / 0.45) * 13.5
+      // First 48% are falling right away; remaining 52% pour in quickly between 0.15s and 5.5s
+      const initial = indexRatio < 0.48
+      const spawnAt = initial ? 0 : 0.15 + ((indexRatio - 0.48) / 0.52) * 5.35
 
       const z =
         depth === 0
@@ -299,15 +299,15 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
                 ? 24 + Math.random() * 18
                 : 28 + Math.random() * 28 // 28..56px bokeh
 
-      // Lively, natural winter snowfall speeds
+      // Brisk, natural winter snowfall speeds that pick up quickly after page load
       const baseVy =
         depth === 0
-          ? 32 + Math.random() * 22
+          ? 38 + Math.random() * 24
           : depth === 1
-            ? 50 + Math.random() * 30
+            ? 60 + Math.random() * 34
             : depth === 2
-              ? 78 + Math.random() * 38
-              : 102 + Math.random() * 42
+              ? 92 + Math.random() * 44
+              : 118 + Math.random() * 48
 
       const alpha =
         depth === 0
@@ -459,11 +459,11 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
         if (Math.abs(vortex.energy) < 0.04) vortex.energy = 0
       }
 
-      // Progressive "lapa lapa" intensification over 15 seconds:
-      // starts lively, then both flake count AND flake fluffiness quickly build up
-      const lapaProgress = Math.min(1, elapsed / 15)
+      // Fast "lapa lapa" ramp-up over 6 seconds:
+      // starts fresh, then flake count, size, AND fall pace rapidly build up
+      const lapaProgress = Math.min(1, elapsed / 6)
       const lapaSizeBoost = 1 + lapaProgress * 0.45 // up to +45% fluffier flakes
-      const lapaFloatFactor = 1 - lapaProgress * 0.14
+      const speedRampFactor = 0.85 + lapaProgress * 0.4 // accelerates quickly from 0.85x to 1.25x
 
       // Calm natural winter breeze waves (independent of mouse)
       const ambientBreeze =
@@ -503,7 +503,7 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
         const heightTurbulence = Math.sin(f.y * 0.006 + elapsed * 0.7 + f.swayPhase * 0.35) * 7
         const naturalSway = Math.sin(f.swayPhase) * (f.swayAmp * (0.72 + lapaProgress * 0.28)) + heightTurbulence
         const desiredVx = ambientBreeze * f.z + naturalSway
-        const desiredVy = (f.baseVy * lapaFloatFactor) + Math.cos(f.swayPhase * 0.65) * 4
+        const desiredVy = (f.baseVy * speedRampFactor) + Math.cos(f.swayPhase * 0.65) * 4
 
         let inVortex = false
 
