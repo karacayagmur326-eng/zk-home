@@ -60,7 +60,7 @@ function createSnowSprites(): HTMLCanvasElement[] {
         else ctx.lineTo(x, y)
       })
       ctx.closePath()
-      ctx.fillStyle = "rgba(130, 146, 168, 0.22)"
+      ctx.fillStyle = "rgba(104, 122, 148, 0.34)"
       ctx.filter = "blur(2.2px)"
       ctx.fill()
       ctx.restore()
@@ -128,8 +128,8 @@ function createSnowSprites(): HTMLCanvasElement[] {
   if (sctx) {
     const grad = sctx.createRadialGradient(8, 8, 0.5, 8, 8, 6.5)
     grad.addColorStop(0, "rgba(255, 255, 255, 1)")
-    grad.addColorStop(0.45, "rgba(248, 250, 252, 0.82)")
-    grad.addColorStop(0.72, "rgba(130, 146, 168, 0.22)")
+    grad.addColorStop(0.45, "rgba(248, 250, 252, 0.88)")
+    grad.addColorStop(0.75, "rgba(104, 122, 148, 0.34)")
     grad.addColorStop(1, "rgba(255, 255, 255, 0)")
     sctx.fillStyle = grad
     sctx.fillRect(0, 0, 16, 16)
@@ -167,30 +167,30 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
     resize()
 
     const isMobile = width < 768
-    const count = isMobile ? 75 : 155
+    const count = isMobile ? 140 : 320
 
     const makeFlake = (randomY: boolean): Flake => {
       const r = Math.random()
-      // 52% distant pinpoint specks, 40% mid organic flakes, 8% near bokeh flakes
-      const depth = r < 0.52 ? 0 : r < 0.92 ? 1 : 2
+      // 46% distant pinpoint specks, 44% mid organic flakes, 10% near bokeh flakes
+      const depth = r < 0.46 ? 0 : r < 0.9 ? 1 : 2
       const size =
         depth === 0
-          ? 2.2 + Math.random() * 2.4
+          ? 2.8 + Math.random() * 2.8
           : depth === 1
-            ? 5.5 + Math.random() * 5.8
-            : 18 + Math.random() * 18
+            ? 6.5 + Math.random() * 6.8
+            : 20 + Math.random() * 20
       const baseVy =
         depth === 0
-          ? 16 + Math.random() * 18
+          ? 20 + Math.random() * 20
           : depth === 1
-            ? 28 + Math.random() * 26
-            : 44 + Math.random() * 32
+            ? 34 + Math.random() * 28
+            : 50 + Math.random() * 34
       const alpha =
         depth === 0
-          ? 0.55 + Math.random() * 0.42
+          ? 0.68 + Math.random() * 0.32
           : depth === 1
-            ? 0.52 + Math.random() * 0.36
-            : 0.22 + Math.random() * 0.24
+            ? 0.66 + Math.random() * 0.32
+            : 0.32 + Math.random() * 0.28
       const spriteIndex =
         depth === 0 ? 5 : depth === 1 ? Math.floor(Math.random() * 3) : 3 + Math.floor(Math.random() * 2)
 
@@ -244,7 +244,7 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
         pointer.vy = Math.max(-35, Math.min(35, dy))
         // Mouse horizontal sweep smoothly steers overall snowfall wind direction
         const normalizedX = (e.clientX / Math.max(width, 1) - 0.5) * 2 // -1..1
-        targetWindX = Math.max(-135, Math.min(135, targetWindX * 0.55 + dx * 3.8 + normalizedX * 28))
+        targetWindX = Math.max(-190, Math.min(190, targetWindX * 0.55 + dx * 5.4 + normalizedX * 42))
       } else {
         pointer.vx = 0
         pointer.vy = 0
@@ -314,8 +314,8 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
           if (distSq < interactionRadiusSq && distSq > 1) {
             const dist = Math.sqrt(distSq)
             const falloff = (1 - dist / interactionRadius) ** 2
-            f.vx += pointer.vx * falloff * 14 * depthFactor * dt
-            f.vy += pointer.vy * falloff * 9 * depthFactor * dt
+            f.vx += pointer.vx * falloff * 20 * depthFactor * dt
+            f.vy += pointer.vy * falloff * 12 * depthFactor * dt
           }
         }
 
