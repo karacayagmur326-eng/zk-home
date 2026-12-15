@@ -120,19 +120,77 @@ function createRealisticSnowSprites(): HTMLCanvasElement[] {
   sprites.push(drawDendriticCrystal(1))
   sprites.push(drawDendriticCrystal(2))
 
-  // 3..4: Soft fluffy lapa-lapa organic snow puffs (clustered snow clods)
-  const organicSilhouettes = [
-    [
-      [0.04, -0.95], [0.58, -0.68], [0.92, -0.14], [0.72, 0.56],
-      [0.14, 0.94], [-0.52, 0.78], [-0.9, 0.2], [-0.74, -0.54],
-    ],
-    [
-      [-0.08, -0.94], [0.66, -0.52], [0.94, 0.16], [0.46, 0.84],
-      [-0.32, 0.9], [-0.88, 0.34], [-0.82, -0.42], [-0.36, -0.78],
-    ],
+  // 3..7: Five truly irregular, asymmetrical, concave-notched snow-tuft clumps (non-round!)
+  // Modeled after real clumped snow flecks with ragged indentations and uneven proportions
+  const irregularClumps: Array<{
+    pts: Array<[number, number]>
+    subLobes: Array<[number, number, number]> // [ox, oy, radius]
+  }> = [
+    // Clump 0: Diagonal torn wedge with deep notch
+    {
+      pts: [
+        [-0.18, -0.96], [0.42, -0.68], [0.88, -0.34], [0.54, 0.08],
+        [0.92, 0.46], [0.22, 0.88], [-0.28, 0.56], [-0.82, 0.62],
+        [-0.96, 0.04], [-0.52, -0.22], [-0.74, -0.72],
+      ],
+      subLobes: [[0.45, -0.25, 0.28], [-0.42, 0.3, 0.24]],
+    },
+    // Clump 1: Elongated slanted snow tuft
+    {
+      pts: [
+        [-0.45, -0.92], [0.16, -0.58], [0.76, -0.74], [0.98, -0.14],
+        [0.62, 0.28], [0.72, 0.76], [0.06, 0.62], [-0.54, 0.92],
+        [-0.86, 0.34], [-0.48, -0.06], [-0.9, -0.48],
+      ],
+      subLobes: [[0.52, 0.42, 0.22], [-0.36, -0.45, 0.25]],
+    },
+    // Clump 2: Three-lobed cottony snow aggregate
+    {
+      pts: [
+        [0.08, -0.98], [0.52, -0.44], [0.96, -0.26], [0.78, 0.36],
+        [0.36, 0.44], [0.24, 0.94], [-0.34, 0.82], [-0.46, 0.32],
+        [-0.94, 0.24], [-0.82, -0.38], [-0.32, -0.48],
+      ],
+      subLobes: [[0.04, -0.52, 0.24], [-0.54, -0.04, 0.22], [0.48, 0.04, 0.24]],
+    },
+    // Clump 3: Jagged crescent / kidney flake
+    {
+      pts: [
+        [-0.28, -0.9], [0.36, -0.84], [0.84, -0.42], [0.74, 0.24],
+        [0.92, 0.66], [0.3, 0.92], [-0.12, 0.54], [-0.66, 0.72],
+        [-0.94, 0.16], [-0.54, -0.18], [-0.68, -0.64],
+      ],
+      subLobes: [[0.44, -0.32, 0.24], [0.38, 0.48, 0.2]],
+    },
+    // Clump 4: Narrow ragged shard / blown snow fleck
+    {
+      pts: [
+        [0.24, -0.98], [0.76, -0.52], [0.58, 0.02], [0.86, 0.56],
+        [0.26, 0.94], [-0.22, 0.66], [-0.68, 0.8], [-0.74, 0.18],
+        [-0.44, -0.18], [-0.78, -0.62], [-0.18, -0.56],
+      ],
+      subLobes: [[0.18, -0.34, 0.24], [-0.28, 0.36, 0.22]],
+    },
   ]
 
-  for (const pts of organicSilhouettes) {
+  const traceJaggedPath = (
+    ctx: CanvasRenderingContext2D,
+    cx: number,
+    cy: number,
+    pts: Array<[number, number]>,
+    radius: number
+  ) => {
+    ctx.beginPath()
+    pts.forEach(([px, py], i) => {
+      const x = cx + px * radius
+      const y = cy + py * radius
+      if (i === 0) ctx.moveTo(x, y)
+      else ctx.lineTo(x, y)
+    })
+    ctx.closePath()
+  }
+
+  for (const clump of irregularClumps) {
     const c = document.createElement("canvas")
     c.width = 56
     c.height = 56
@@ -140,102 +198,98 @@ function createRealisticSnowSprites(): HTMLCanvasElement[] {
     if (ctx) {
       const cx = 28
       const cy = 28
-      const r = 17
+      const r = 18.5
 
+      // Cool-blue contour rim following the exact jagged silhouette for light backgrounds
       ctx.save()
-      ctx.beginPath()
-      pts.forEach(([px, py], i) => {
-        const x = cx + px * (r + 2)
-        const y = cy + py * (r + 2)
-        if (i === 0) ctx.moveTo(x, y)
-        else ctx.lineTo(x, y)
-      })
-      ctx.closePath()
-      ctx.fillStyle = "rgba(88, 116, 150, 0.38)"
-      ctx.filter = "blur(2.5px)"
+      traceJaggedPath(ctx, cx, cy, clump.pts, r + 1.6)
+      ctx.fillStyle = "rgba(86, 114, 148, 0.42)"
+      ctx.filter = "blur(1.8px)"
       ctx.fill()
       ctx.restore()
 
+      // Crisp irregular snow tuft body with minimal blur so notches & jagged edges stay visible
       ctx.save()
-      ctx.beginPath()
-      pts.forEach(([px, py], i) => {
-        const x = cx + px * r
-        const y = cy + py * r
-        if (i === 0) ctx.moveTo(x, y)
-        else ctx.lineTo(x, y)
-      })
-      ctx.closePath()
-      const grad = ctx.createRadialGradient(cx - 2, cy - 2, 1.5, cx, cy, r + 2)
+      traceJaggedPath(ctx, cx, cy, clump.pts, r)
+      const grad = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r)
       grad.addColorStop(0, "rgba(255, 255, 255, 1)")
-      grad.addColorStop(0.66, "rgba(252, 254, 255, 0.95)")
-      grad.addColorStop(1, "rgba(240, 247, 255, 0.12)")
+      grad.addColorStop(0.65, "rgba(251, 254, 255, 0.96)")
+      grad.addColorStop(1, "rgba(235, 244, 252, 0.88)")
       ctx.fillStyle = grad
-      ctx.filter = "blur(1.4px)"
+      ctx.filter = "blur(0.65px)"
       ctx.fill()
+
+      // Subtle overlapping inner snow sub-clumps for organic cottony texture
+      ctx.fillStyle = "rgba(255, 255, 255, 0.92)"
+      for (const [ox, oy, sr] of clump.subLobes) {
+        ctx.beginPath()
+        ctx.arc(cx + ox * r, cy + oy * r, sr * r, 0, Math.PI * 2)
+        ctx.fill()
+      }
       ctx.restore()
     }
     sprites.push(c)
   }
 
-  // 5: Foreground soft depth-of-field bokeh snow flake
-  const bokeh = document.createElement("canvas")
-  bokeh.width = 128
-  bokeh.height = 128
-  const bctx = bokeh.getContext("2d")
-  if (bctx) {
-    const cx = 64
-    const cy = 64
-    const pts = organicSilhouettes[1]
-    const r = 38
-    bctx.save()
-    bctx.beginPath()
-    pts.forEach(([px, py], i) => {
-      const x = cx + px * (r + 2.5)
-      const y = cy + py * (r + 2.5)
-      if (i === 0) bctx.moveTo(x, y)
-      else bctx.lineTo(x, y)
-    })
-    bctx.closePath()
-    bctx.fillStyle = "rgba(96, 124, 156, 0.24)"
-    bctx.filter = "blur(7px)"
-    bctx.fill()
-    bctx.restore()
+  // 8..9: Two irregular foreground depth-of-field bokeh snow clumps (non-circular!)
+  for (const clumpIdx of [0, 2]) {
+    const bokeh = document.createElement("canvas")
+    bokeh.width = 128
+    bokeh.height = 128
+    const bctx = bokeh.getContext("2d")
+    if (bctx) {
+      const cx = 64
+      const cy = 64
+      const pts = irregularClumps[clumpIdx].pts
+      const r = 39
+      bctx.save()
+      traceJaggedPath(bctx, cx, cy, pts, r + 2)
+      bctx.fillStyle = "rgba(92, 120, 152, 0.24)"
+      bctx.filter = "blur(5px)"
+      bctx.fill()
+      bctx.restore()
 
-    bctx.save()
-    bctx.beginPath()
-    pts.forEach(([px, py], i) => {
-      const x = cx + px * r
-      const y = cy + py * r
-      if (i === 0) bctx.moveTo(x, y)
-      else bctx.lineTo(x, y)
-    })
-    bctx.closePath()
-    const grad = bctx.createRadialGradient(cx, cy, 4, cx, cy, r + 8)
-    grad.addColorStop(0, "rgba(255, 255, 255, 0.94)")
-    grad.addColorStop(0.6, "rgba(248, 252, 255, 0.62)")
-    grad.addColorStop(1, "rgba(255, 255, 255, 0)")
-    bctx.fillStyle = grad
-    bctx.filter = "blur(6.5px)"
-    bctx.fill()
-    bctx.restore()
+      bctx.save()
+      traceJaggedPath(bctx, cx, cy, pts, r)
+      const grad = bctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r)
+      grad.addColorStop(0, "rgba(255, 255, 255, 0.92)")
+      grad.addColorStop(0.6, "rgba(248, 252, 255, 0.72)")
+      grad.addColorStop(1, "rgba(238, 246, 255, 0.42)")
+      bctx.fillStyle = grad
+      bctx.filter = "blur(4.2px)"
+      bctx.fill()
+      bctx.restore()
+    }
+    sprites.push(bokeh)
   }
-  sprites.push(bokeh)
 
-  // 6: Distant crisp snow grain
-  const speck = document.createElement("canvas")
-  speck.width = 20
-  speck.height = 20
-  const sctx = speck.getContext("2d")
-  if (sctx) {
-    const grad = sctx.createRadialGradient(10, 10, 0.6, 10, 10, 8.5)
-    grad.addColorStop(0, "rgba(255, 255, 255, 1)")
-    grad.addColorStop(0.48, "rgba(252, 254, 255, 0.94)")
-    grad.addColorStop(0.76, "rgba(86, 114, 148, 0.44)")
-    grad.addColorStop(1, "rgba(255, 255, 255, 0)")
-    sctx.fillStyle = grad
-    sctx.fillRect(0, 0, 20, 20)
+  // 10..11: Two irregular distant snow flecks (jagged micro-clumps instead of round dots)
+  const distantShapes: Array<Array<[number, number]>> = [
+    [[-0.2, -0.95], [0.75, -0.45], [0.92, 0.32], [0.15, 0.88], [-0.82, 0.48], [-0.68, -0.35]],
+    [[0.12, -0.96], [0.86, -0.2], [0.46, 0.84], [-0.38, 0.92], [-0.94, 0.14], [-0.52, -0.68]],
+  ]
+  for (const pts of distantShapes) {
+    const speck = document.createElement("canvas")
+    speck.width = 24
+    speck.height = 24
+    const sctx = speck.getContext("2d")
+    if (sctx) {
+      sctx.save()
+      traceJaggedPath(sctx, 12, 12, pts, 8.2)
+      sctx.fillStyle = "rgba(86, 114, 148, 0.44)"
+      sctx.filter = "blur(1.1px)"
+      sctx.fill()
+      sctx.restore()
+
+      sctx.save()
+      traceJaggedPath(sctx, 12, 12, pts, 7.0)
+      sctx.fillStyle = "rgba(255, 255, 255, 0.98)"
+      sctx.filter = "blur(0.35px)"
+      sctx.fill()
+      sctx.restore()
+    }
+    sprites.push(speck)
   }
-  sprites.push(speck)
 
   return sprites
 }
@@ -318,15 +372,15 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
               ? 0.76 + Math.random() * 0.24
               : 0.24 + Math.random() * 0.22
 
-      // Natural balance: organic fluffy snow puffs + detailed 6-branch crystals
+      // Natural balance: 5 irregular non-round snow-tuft clumps + 3 detailed 6-branch crystals
       const spriteIndex =
         depth === 0
-          ? 6
+          ? 10 + Math.floor(Math.random() * 2) // 2 irregular distant snow flecks
           : depth === 3
-            ? 5
-            : Math.random() < 0.45
-              ? Math.floor(Math.random() * 3) // detailed ice crystal
-              : 3 + Math.floor(Math.random() * 2) // fluffy lapa-lapa snow puff
+            ? 8 + Math.floor(Math.random() * 2) // 2 irregular bokeh clumps
+            : Math.random() < 0.35
+              ? Math.floor(Math.random() * 3) // detailed 6-branch ice crystal
+              : 3 + Math.floor(Math.random() * 5) // 5 asymmetrical jagged snow tufts
 
       return {
         x: Math.random() * width,
@@ -604,7 +658,9 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
         ctx.save()
         ctx.globalAlpha = f.alpha * glint
         if (f.depth === 0) {
-          ctx.drawImage(sprite, f.x - currentSize * 0.5, f.y - currentSize * 0.5, currentSize, currentSize)
+          ctx.translate(f.x, f.y)
+          ctx.rotate(f.rotation)
+          ctx.drawImage(sprite, -currentSize * 0.5, -currentSize * 0.5, currentSize, currentSize)
         } else if (f.depth === 1 || f.depth === 2) {
           const tumbleScaleX = 0.5 + 0.5 * Math.abs(Math.cos(f.tumblePhase))
           ctx.translate(f.x, f.y)
