@@ -365,32 +365,51 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
       vy: 0,
       prevVx: 0,
       prevVy: 0,
-      spin: 0, // rotational vortex energy (-2.5..+2.5)
       active: false,
       lastMove: 0,
+    }
+
+    // Persistent localized vortex state: sits at the center of the user's circular mouse motion
+    // so fast circling genuinely whips nearby snow into a spinning miniature snow tornado!
+    const vortex = {
+      x: -9999,
+      y: -9999,
+      energy: 0, // signed angular intensity (-3.5..+3.5, CW vs CCW)
     }
 
     const onPointerMove = (e: PointerEvent) => {
       const now = performance.now()
       const dtMove = Math.max(0.006, Math.min(0.075, (now - pointer.lastMove) / 1000))
-      if (pointer.active && now - pointer.lastMove < 140) {
-        // High velocity ceiling so hard/fast mouse flicks create genuinely powerful local wind gusts
-        const rawVx = Math.max(-2800, Math.min(2800, (e.clientX - pointer.x) / dtMove))
-        const rawVy = Math.max(-2400, Math.min(2400, (e.clientY - pointer.y) / dtMove))
+      if (pointer.active && now - pointer.lastMove < 160) {
+        const rawVx = Math.max(-3400, Math.min(3400, (e.clientX - pointer.x) / dtMove))
+        const rawVy = Math.max(-3000, Math.min(3000, (e.clientY - pointer.y) / dtMove))
         pointer.prevVx = pointer.vx
         pointer.prevVy = pointer.vy
-        pointer.vx = pointer.vx * 0.25 + rawVx * 0.75
-        pointer.vy = pointer.vy * 0.25 + rawVy * 0.75
+        pointer.vx = pointer.vx * 0.22 + rawVx * 0.78
+        pointer.vy = pointer.vy * 0.22 + rawVy * 0.78
 
-        // Detect circular mouse motion (CW vs CCW) scaled by movement intensity
+        // Track circular mouse motion via 2D cross product of consecutive velocity vectors
         const cross = pointer.prevVx * pointer.vy - pointer.prevVy * pointer.vx
         const prevSpd = Math.hypot(pointer.prevVx, pointer.prevVy)
         const currSpd = Math.hypot(pointer.vx, pointer.vy)
         const speedProd = prevSpd * currSpd
-        if (speedProd > 6000) {
+        if (speedProd > 4500 && currSpd > 140) {
           const turn = Math.max(-1, Math.min(1, cross / speedProd))
-          const intensity = Math.min(2.2, currSpd / 550)
-          pointer.spin = Math.max(-2.6, Math.min(2.6, pointer.spin * 0.7 + turn * 1.15 * intensity))
+          if (Math.abs(turn) > 0.08) {
+            const intensity = Math.min(2.8, currSpd / 420)
+            // Anchor vortex center smoothly toward the middle of the drawn circle
+            if (Math.abs(vortex.energy) < 0.25) {
+              vortex.x = e.clientX
+              vortex.y = e.clientY
+            } else {
+              vortex.x += (e.clientX - vortex.x) * 0.16
+              vortex.y += (e.clientY - vortex.y) * 0.16
+            }
+            vortex.energy = Math.max(
+              -3.6,
+              Math.min(3.6, vortex.energy * 0.86 + turn * intensity * 0.85)
+            )
+          }
         }
       } else {
         pointer.vx = 0
@@ -406,7 +425,6 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
       pointer.active = false
       pointer.vx = 0
       pointer.vy = 0
-      pointer.spin = 0
     }
 
     window.addEventListener("pointermove", onPointerMove, { passive: true })
@@ -434,9 +452,11 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
 
       const idleMs = now - pointer.lastMove
       if (idleMs > 45) {
-        pointer.vx *= Math.pow(0.04, dt)
-        pointer.vy *= Math.pow(0.04, dt)
-        pointer.spin *= Math.pow(0.18, dt)
+        pointer.vx *= Math.pow(0.03, dt)
+        pointer.vy *= Math.pow(0.03, dt)
+        // Vortex lingers & spins gracefully for ~1.8s after circling stops
+        vortex.energy *= Math.pow(0.32, dt)
+        if (Math.abs(vortex.energy) < 0.04) vortex.energy = 0
       }
 
       // Progressive "lapa lapa" intensification over 45 seconds:
@@ -453,14 +473,17 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
 
       ctx.clearRect(0, 0, width, height)
 
-      // Dynamic localized cursor radius & nonlinear force scaling:
-      // gentle mouse = soft bend; hard/fast flick = strong wind blast & wide swirl!
+      // Dynamic localized wind radius & nonlinear blast force for straight mouse flicks
       const pointerSpeed = Math.hypot(pointer.vx, pointer.vy)
-      const speedNorm = Math.min(2.6, pointerSpeed / 520)
-      const forceBoost = Math.pow(Math.max(0.25, speedNorm), 1.45)
-      const windRadius = 215 + Math.min(115, pointerSpeed * 0.055)
+      const speedNorm = Math.min(3.0, pointerSpeed / 460)
+      const forceBoost = Math.pow(Math.max(0.25, speedNorm), 1.55)
+      const windRadius = 210 + Math.min(140, pointerSpeed * 0.065)
       const windRadiusSq = windRadius * windRadius
-      const hasVortex = Math.abs(pointer.spin) > 0.08
+
+      const vortexStrength = Math.abs(vortex.energy)
+      const hasVortex = vortexStrength > 0.12
+      const vortexRadius = 250 + Math.min(110, vortexStrength * 36)
+      const vortexRadiusSq = vortexRadius * vortexRadius
 
       for (let i = 0; i < flakes.length; i++) {
         const f = flakes[i]
@@ -474,7 +497,6 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
         f.rotation += f.rotSpeed * dt
         f.tumblePhase += f.tumbleSpeed * dt
 
-        // Flakes gradually grow fluffier as lapaProgress rises (more noticeable on mid & near crystals)
         const layerLapa = f.depth === 0 ? 1 + lapaProgress * 0.18 : lapaSizeBoost
         const currentSize = f.baseSize * layerLapa
 
@@ -483,8 +505,10 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
         const desiredVx = ambientBreeze * f.z + naturalSway
         const desiredVy = (f.baseVy * lapaFloatFactor) + Math.cos(f.swayPhase * 0.65) * 4
 
-        // Localized mouse wind & rotational vortex ONLY around the cursor
-        if (pointer.active && (idleMs < 400 || hasVortex)) {
+        let inVortex = false
+
+        // 1) Localized straight/curved mouse wind blast right where the cursor moves
+        if (pointer.active && idleMs < 320 && pointerSpeed > 20) {
           const dx = f.x - pointer.x
           const dy = f.y - pointer.y
           const distSq = dx * dx + dy * dy
@@ -494,47 +518,76 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
             const falloff = norm * norm
             const nx = dx / dist
             const ny = dy / dist
-            const tx = -ny
-            const ty = nx
 
-            // 1) Nonlinear wake blast: soft on slow moves, sharp & strong on fast flicks
-            if (pointerSpeed > 15) {
-              const wakeMult = (0.52 + forceBoost * 0.55) * falloff * f.z * dt * 6.5
-              f.vx += pointer.vx * wakeMult
-              f.vy += pointer.vy * wakeMult * 0.72
-              // Extra crystal spin when hit by a hard gust
-              f.rotation += (pointer.vx >= 0 ? 1 : -1) * forceBoost * falloff * 5.2 * dt
-            }
+            // Sharp directional wind push matching mouse flick intensity
+            const wakeMult = (0.75 + forceBoost * 0.95) * falloff * f.z * dt * 8.5
+            f.vx += pointer.vx * wakeMult
+            f.vy += pointer.vy * wakeMult * 0.82
 
-            // 2) Rotational vortex when circling the mouse (stronger when spun faster)
-            if (hasVortex) {
-              const swirlPower = pointer.spin * (660 + forceBoost * 340) * falloff * f.z
-              f.vx += tx * swirlPower * dt * 2.8
-              f.vy += ty * swirlPower * dt * 2.8
-              const pull = Math.abs(pointer.spin) * 125 * falloff * (1 - norm * 0.55) * f.z
-              f.vx -= nx * pull * dt * 2.1
-              f.vy -= ny * pull * dt * 2.1
-              f.rotation += pointer.spin * falloff * 8.5 * dt
-            } else if (pointerSpeed > 25) {
-              const curlDir = pointer.vx >= 0 ? 1 : -1
-              const curlStrength = Math.min(420, pointerSpeed * 0.24 * forceBoost) * falloff * f.z
-              f.vx += tx * curlDir * curlStrength * dt * 2.2
-              f.vy += ty * curlDir * curlStrength * dt * 1.5
-            }
-
-            // 3) Parting force at cursor tip (scales up on hard strikes)
-            const partForce = (95 + forceBoost * 145) * falloff * norm * f.z
-            f.vx += nx * partForce * dt * 3.0
-            f.vy += ny * partForce * dt * 1.6
+            // Parting wave right at the moving cursor tip
+            const partForce = (120 + forceBoost * 240) * falloff * norm * f.z
+            f.vx += nx * partForce * dt * 3.6
+            f.vy += ny * partForce * dt * 2.2
+            f.rotation += (pointer.vx >= 0 ? 1 : -1) * forceBoost * falloff * 7.5 * dt
           }
         }
 
-        // Smooth aerodynamic relaxation back to calm natural snowfall
-        f.vx += (desiredVx - f.vx) * Math.min(1, dt * 2.1)
-        f.vy += (desiredVy - f.vy) * Math.min(1, dt * 2.0)
+        // 2) True localized snow vortex (mini tornado) centered where the user spins the mouse!
+        if (hasVortex) {
+          const vdx = f.x - vortex.x
+          const vdy = f.y - vortex.y
+          const vDistSq = vdx * vdx + vdy * vdy
+          if (vDistSq < vortexRadiusSq && vDistSq > 1) {
+            inVortex = true
+            const dist = Math.sqrt(vDistSq)
+            const norm = 1 - dist / vortexRadius
+            // Peak tangential speed in a ring around the vortex eye, tapering smoothly at outer edge
+            const ringProfile = Math.sin(Math.min(1, norm * 1.15) * Math.PI * 0.85) * norm
+            const nx = vdx / dist
+            const ny = vdy / dist
+            const tx = -ny // tangential swirl vector
+            const ty = nx
+
+            // Strong orbital swirl in the exact direction the user spun the mouse
+            const swirlAccel = vortex.energy * 1450 * ringProfile * (0.75 + f.z * 0.45)
+            f.vx += tx * swirlAccel * dt * 3.8
+            f.vy += ty * swirlAccel * dt * 3.8
+
+            // Centripetal suction pulls nearby flakes into spiral orbit, while a small 34px eye prevents clumping
+            if (dist > 34) {
+              const suction = vortexStrength * 520 * norm * (1 - norm * 0.45)
+              f.vx -= nx * suction * dt * 2.4
+              f.vy -= ny * suction * dt * 2.4
+            } else {
+              const eyePush = vortexStrength * 340 * (1 - dist / 34)
+              f.vx += nx * eyePush * dt * 3.0
+              f.vy += ny * eyePush * dt * 3.0
+            }
+
+            // Rapid crystal tumbling inside the vortex
+            f.rotation += vortex.energy * norm * 12 * dt
+          }
+        }
+
+        // Clamp peak velocity so flakes stay crisp and fluid even during violent flicks
+        const maxSpd = 1250
+        const currSpd = Math.hypot(f.vx, f.vy)
+        if (currSpd > maxSpd) {
+          const s = maxSpd / currSpd
+          f.vx *= s
+          f.vy *= s
+        }
+
+        // Inside an active vortex, keep low damping so the swirling tornado stays vivid & unmistakable;
+        // outside, relax smoothly back to calm natural snowfall
+        const relaxX = inVortex ? 0.55 : 1.7
+        const relaxY = inVortex ? 0.45 : 1.8
+        f.vx += (desiredVx - f.vx) * Math.min(1, dt * relaxX)
+        f.vy += (desiredVy - f.vy) * Math.min(1, dt * relaxY)
 
         f.x += f.vx * dt
-        f.y += Math.max(5, f.vy) * dt
+        // Allow flakes inside vortex/upward flicks to actually lift upward!
+        f.y += (inVortex || idleMs < 350 ? f.vy : Math.max(5, f.vy)) * dt
 
         const margin = currentSize + 30
         if (f.y > height + margin) {
