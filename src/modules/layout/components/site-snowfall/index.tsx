@@ -353,10 +353,11 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
 
     const isMobile = width < 768
     // Starts rich (~75% active at t=0), then reaches full 100% intensity within ~2.5s
-    const distantCount = isMobile ? 160 : 400
-    const midCount = isMobile ? 150 : 370
-    const nearCount = isMobile ? 55 : 145
-    const bokehCount = isMobile ? 15 : 35
+    // Mobile uses proportional counts (~144 vs desktop 950) so narrow screens stay airy & readable
+    const distantCount = isMobile ? 65 : 400
+    const midCount = isMobile ? 55 : 370
+    const nearCount = isMobile ? 18 : 145
+    const bokehCount = isMobile ? 6 : 35
 
     const makeFlake = (depth: number, indexRatio: number): Flake => {
       // First 75% are falling immediately across the screen; remaining 25% join rapidly within 2.2s
@@ -373,9 +374,11 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
               : 1.65 + Math.random() * 0.4
 
       // Rich multi-scale snow spectrum: fine powder dust -> crisp mid crystals -> dramatic near crystals -> soft bokeh
-      const isHeroCrystal = depth === 2 && Math.random() < 0.28
+      // Scale sizes down proportionally on mobile so crystals never crowd product photos
+      const isHeroCrystal = depth === 2 && Math.random() < (isMobile ? 0.18 : 0.28)
+      const mobileSizeScale = isMobile ? 0.62 : 1
       const baseSize =
-        depth === 0
+        (depth === 0
           ? 2.2 + Math.random() * 3.0 // 2.2..5.2px fine snow powder & micro-glints
           : depth === 1
             ? 5.5 + Math.random() * 8.5 // 5.5..14px varied mid crystals & airy snow flurries
@@ -384,8 +387,8 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
                 ? 22 + Math.random() * 9 // 22..31px dramatic close-up ice crystals
                 : 12 + Math.random() * 10 // 12..22px near crystals & flurries
               : isMobile
-                ? 28 + Math.random() * 22
-                : 34 + Math.random() * 32 // 34..66px foreground crystal bokeh
+                ? 26 + Math.random() * 18
+                : 34 + Math.random() * 32) * mobileSizeScale
 
       // Brisk, natural winter snowfall speeds that pick up quickly after page load
       const baseVy =
@@ -551,7 +554,7 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
 
       // Ultra-snappy "lapa lapa" ramp-up over 2.5 seconds so even quick visitors see full snowfall immediately
       const lapaProgress = Math.min(1, elapsed / 2.5)
-      const lapaSizeBoost = 1 + lapaProgress * 0.45 // up to +45% fluffier flakes
+      const lapaSizeBoost = 1 + lapaProgress * (isMobile ? 0.22 : 0.45) // gentler growth on narrow mobile screens
       const speedRampFactor = 0.95 + lapaProgress * 0.3 // brisk from the start, settles at 1.25x within 2.5s
 
       // Calm natural winter breeze waves (independent of mouse)
