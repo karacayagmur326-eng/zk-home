@@ -352,17 +352,20 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
     resize()
 
     const isMobile = width < 768
-    // Starts rich (~75% active at t=0), then reaches full 100% intensity within ~2.5s
-    // Mobile uses proportional counts (~144 vs desktop 950) so narrow screens stay airy & readable
-    const distantCount = isMobile ? 65 : 400
-    const midCount = isMobile ? 55 : 370
-    const nearCount = isMobile ? 18 : 145
-    const bokehCount = isMobile ? 6 : 35
+    // Desktop surges to a lush ~1780-flake heavy snowfall right after the first 1-2s;
+    // mobile stays airy & proportional (~144 flakes) for narrow screens
+    const distantCount = isMobile ? 65 : 700
+    const midCount = isMobile ? 55 : 720
+    const nearCount = isMobile ? 18 : 300
+    const bokehCount = isMobile ? 6 : 60
 
     const makeFlake = (depth: number, indexRatio: number): Flake => {
-      // First 75% are falling immediately across the screen; remaining 25% join rapidly within 1.2s
-      const initial = indexRatio < 0.75
-      const spawnAt = initial ? 0 : 0.04 + ((indexRatio - 0.75) / 0.25) * 1.16
+      // Desktop starts lively (~45% active) and pours in the remaining 55% rapidly between 0.25s and 2.4s
+      const initialRatio = isMobile ? 0.75 : 0.45
+      const initial = indexRatio < initialRatio
+      const spawnAt = initial
+        ? 0
+        : (isMobile ? 0.04 : 0.25) + ((indexRatio - initialRatio) / (1 - initialRatio)) * (isMobile ? 1.16 : 2.15)
 
       const z =
         depth === 0
