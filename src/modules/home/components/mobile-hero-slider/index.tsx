@@ -41,16 +41,24 @@ export default function MobileHeroSlider({ slides, prioritize = true, snowEffect
             aria-label={`${idx + 1} / ${slides.length}`}
           >
             {slide.image && idx === activeIndex && (
-              <SliderImage
-                src={slide.image}
-                alt={slide.title || "Mobil slider"}
-                fill
-                className="object-cover"
-                sizes="(max-width: 767px) 100vw, 480px"
-                priority={prioritize && idx === 0}
-                fetchPriority={prioritize && idx === 0 ? "high" : "auto"}
-                loading={idx === 0 ? "eager" : "lazy"}
-              />
+              <>
+                <SliderImage
+                  src={slide.image}
+                  alt={slide.title || "Mobil slider"}
+                  fill
+                  className={snowEffect ? "object-cover brightness-[0.86] contrast-[1.03]" : "object-cover"}
+                  sizes="(max-width: 767px) 100vw, 480px"
+                  priority={prioritize && idx === 0}
+                  fetchPriority={prioritize && idx === 0 ? "high" : "auto"}
+                  loading={idx === 0 ? "eager" : "lazy"}
+                />
+                {snowEffect && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-slate-900/15"
+                  />
+                )}
+              </>
             )}
             <div className="zkhome-slide-content absolute inset-y-0 left-0 z-10 flex w-[62%] flex-col items-start justify-center px-5">
               {slide.badge && (

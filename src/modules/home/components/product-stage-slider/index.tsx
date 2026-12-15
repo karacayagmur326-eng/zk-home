@@ -162,6 +162,7 @@ export default function ProductStageSlider({
       data-theme={theme}
       data-paused={paused}
       data-interactive={Boolean(onFieldClick)}
+      data-snow={snowEffect ? "true" : undefined}
       {...gestures}
     >
       <div

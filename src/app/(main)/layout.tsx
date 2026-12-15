@@ -22,10 +22,11 @@ export default async function PageLayout(props: { children: React.ReactNode }) {
   const themeSettings = await getThemeSettings()
 
   const mobileSettings = await getMobileSettings()
+  const snowEnabled = Boolean(themeSettings?.hero_snow_effect)
 
   return (
     <StorefrontSession maintenance={themeSettings?.maintenance_mode ? <MaintenanceScreen message={themeSettings.maintenance_message} /> : undefined}>
-    <div data-ui-scope="storefront" className="min-h-screen">
+    <div data-ui-scope="storefront" data-snow-theme={snowEnabled ? "true" : undefined} className="min-h-screen">
       {/* Keep both navigation variants available when the viewport changes. */}
       <div className="hidden md:block">
         <Nav />
@@ -34,7 +35,7 @@ export default async function PageLayout(props: { children: React.ReactNode }) {
       <div>{props.children}</div>
       <DesktopCartSidebar />
       <Footer />
-      <SiteSnowfall enabled={Boolean(themeSettings?.hero_snow_effect)} />
+      <SiteSnowfall enabled={snowEnabled} />
     </div>
     </StorefrontSession>
   )

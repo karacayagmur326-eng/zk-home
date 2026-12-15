@@ -103,3 +103,39 @@
   .titleWord, .badge, .description, .primary, .secondary, .productLink, .highlight::after { animation: none; opacity: 1; transform: none; filter: none; }
   .primary, .secondary, .productLink svg, .navigation button, .primary svg { transition: none; }
 }
+
+/* Subtle winter dusk tint when admin snow effect is active — reverts automatically when turned off */
+.hero[data-snow="true"] {
+  background: #dfd3c5;
+}
+.hero[data-snow="true"] .roomImage {
+  filter: brightness(0.84) contrast(1.04) saturate(0.95);
+  transition: filter 0.35s ease;
+}
+.hero[data-snow="true"][data-theme="gold"] .roomImage {
+  filter: brightness(0.93) contrast(1.03);
+}
+.hero[data-snow="true"] .backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(28, 34, 44, 0.22) 0%,
+    rgba(36, 31, 28, 0.14) 55%,
+    rgba(28, 34, 44, 0.2) 100%
+  );
+}
+.hero[data-snow="true"][data-theme="gold"] .backdrop::after {
+  background: rgba(18, 22, 30, 0.08);
+}
+.hero[data-snow="true"] .copyShade {
+  background: linear-gradient(90deg, #e5dbd0b8 0%, #e5dbd078 30%, #e5dbd000 52%);
+}
+.hero[data-snow="true"][data-theme="butterfly"] .copyShade {
+  background: linear-gradient(90deg, #e5dce0cc 0%, #e5dce096 26%, #e5dce014 54%, transparent 68%);
+}
+.hero[data-snow="true"][data-theme="gold"] .copyShade {
+  background: linear-gradient(90deg, #1c1713e8 0%, #241c15b8 30%, #241c152b 52%, transparent 70%);
+}
