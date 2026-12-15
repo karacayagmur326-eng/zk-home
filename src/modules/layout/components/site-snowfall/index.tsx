@@ -205,12 +205,12 @@ function createRealisticSnowSprites(): HTMLCanvasElement[] {
       ctx.restore()
     }
 
-    // Whisper-soft atmospheric ice shadow so crystals stay legible without looking like stickers
-    renderGeometry("rgba(98, 122, 150, 0.24)", "rgba(98, 122, 150, 0.18)", 1.9, 2.6)
+    // Balanced cool-ice contrast shadow so delicate crystals pop cleanly on both light & dark scenes
+    renderGeometry("rgba(68, 96, 130, 0.34)", "rgba(68, 96, 130, 0.26)", 2.0, 2.4)
     // Soft luminous frost aura
-    renderGeometry("rgba(242, 249, 255, 0.55)", "rgba(242, 249, 255, 0.42)", 1.35, 1.1)
-    // Crisp pure translucent ice crystal body
-    renderGeometry("rgba(255, 255, 255, 0.96)", "rgba(255, 255, 255, 0.9)", 0.95, 0.2)
+    renderGeometry("rgba(244, 250, 255, 0.68)", "rgba(244, 250, 255, 0.52)", 1.4, 1.0)
+    // Crisp pure white ice crystal body
+    renderGeometry("rgba(255, 255, 255, 1)", "rgba(255, 255, 255, 0.96)", 1.0, 0.15)
     return c
   }
 
@@ -228,14 +228,14 @@ function createRealisticSnowSprites(): HTMLCanvasElement[] {
   const bctx = bokeh.getContext("2d")
   if (bctx) {
     bctx.save()
-    bctx.filter = "blur(5.5px)"
-    bctx.globalAlpha = 0.78
+    bctx.filter = "blur(5px)"
+    bctx.globalAlpha = 0.85
     bctx.drawImage(sprites[3], 8, 8, 112, 112)
     bctx.restore()
   }
   sprites.push(bokeh)
 
-  // 6: Distant tiny translucent ice grain glint (soft pinpoint snow crystal in background)
+  // 6: Distant tiny translucent ice grain glint (soft pinpoint snow powder in background)
   const glint = document.createElement("canvas")
   glint.width = 24
   glint.height = 24
@@ -243,31 +243,83 @@ function createRealisticSnowSprites(): HTMLCanvasElement[] {
   if (gctx) {
     gctx.save()
     gctx.translate(12, 12)
-    // Soft radial ice glow
-    const grad = gctx.createRadialGradient(0, 0, 0.4, 0, 0, 8.5)
-    grad.addColorStop(0, "rgba(255, 255, 255, 0.98)")
-    grad.addColorStop(0.42, "rgba(248, 252, 255, 0.78)")
-    grad.addColorStop(0.75, "rgba(110, 134, 162, 0.2)")
+    const grad = gctx.createRadialGradient(0, 0, 0.5, 0, 0, 9)
+    grad.addColorStop(0, "rgba(255, 255, 255, 1)")
+    grad.addColorStop(0.45, "rgba(248, 252, 255, 0.86)")
+    grad.addColorStop(0.76, "rgba(82, 108, 140, 0.34)")
     grad.addColorStop(1, "rgba(255, 255, 255, 0)")
     gctx.fillStyle = grad
     gctx.fillRect(-12, -12, 24, 24)
 
     // Tiny 6-point crystalline star spark
-    gctx.strokeStyle = "rgba(255, 255, 255, 0.92)"
-    gctx.lineWidth = 1.0
+    gctx.strokeStyle = "rgba(255, 255, 255, 0.96)"
+    gctx.lineWidth = 1.05
     gctx.lineCap = "round"
     for (let a = 0; a < 3; a++) {
       gctx.save()
       gctx.rotate((a * Math.PI) / 3)
       gctx.beginPath()
-      gctx.moveTo(0, -5.5)
-      gctx.lineTo(0, 5.5)
+      gctx.moveTo(0, -5.8)
+      gctx.lineTo(0, 5.8)
       gctx.stroke()
       gctx.restore()
     }
     gctx.restore()
   }
   sprites.push(glint)
+
+  // 7..8: Soft airy multi-grain snow flurries (tiny clustered frost puffs suspended between crystals)
+  const flurryPatterns: Array<Array<[number, number, number]>> = [
+    [
+      [0, -4, 7.5],
+      [6, 2, 6.2],
+      [-5.5, 3.5, 6.5],
+      [1, 6.5, 5.0],
+    ],
+    [
+      [-3, -5, 6.8],
+      [5, -2.5, 5.8],
+      [-4, 4, 6.2],
+      [4.5, 5, 5.6],
+      [0.5, 0.5, 6.8],
+    ],
+  ]
+  for (const puffs of flurryPatterns) {
+    const fCanvas = document.createElement("canvas")
+    fCanvas.width = 48
+    fCanvas.height = 48
+    const fctx = fCanvas.getContext("2d")
+    if (fctx) {
+      // Soft atmospheric shadow under the airy cluster
+      fctx.save()
+      fctx.translate(24, 24)
+      fctx.filter = "blur(2.4px)"
+      fctx.fillStyle = "rgba(74, 102, 134, 0.32)"
+      for (const [px, py, pr] of puffs) {
+        fctx.beginPath()
+        fctx.arc(px, py, pr + 1.2, 0, Math.PI * 2)
+        fctx.fill()
+      }
+      fctx.restore()
+
+      // Soft translucent cottony snow-dust puffs
+      fctx.save()
+      fctx.translate(24, 24)
+      fctx.filter = "blur(1.8px)"
+      for (const [px, py, pr] of puffs) {
+        const pGrad = fctx.createRadialGradient(px, py, 0.5, px, py, pr + 1.5)
+        pGrad.addColorStop(0, "rgba(255, 255, 255, 0.98)")
+        pGrad.addColorStop(0.6, "rgba(248, 252, 255, 0.8)")
+        pGrad.addColorStop(1, "rgba(240, 248, 255, 0)")
+        fctx.fillStyle = pGrad
+        fctx.beginPath()
+        fctx.arc(px, py, pr + 1.5, 0, Math.PI * 2)
+        fctx.fill()
+      }
+      fctx.restore()
+    }
+    sprites.push(fCanvas)
+  }
 
   return sprites
 }
@@ -320,16 +372,20 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
               ? 1.25 + Math.random() * 0.4
               : 1.65 + Math.random() * 0.4
 
+      // Rich multi-scale snow spectrum: fine powder dust -> crisp mid crystals -> dramatic near crystals -> soft bokeh
+      const isHeroCrystal = depth === 2 && Math.random() < 0.28
       const baseSize =
         depth === 0
-          ? 2.8 + Math.random() * 2.2 // 2.8..5.0px
+          ? 2.2 + Math.random() * 3.0 // 2.2..5.2px fine snow powder & micro-glints
           : depth === 1
-            ? 6.5 + Math.random() * 6.5 // 6.5..13px
+            ? 5.5 + Math.random() * 8.5 // 5.5..14px varied mid crystals & airy snow flurries
             : depth === 2
-              ? 12.5 + Math.random() * 9.5 // 12.5..22px
+              ? isHeroCrystal
+                ? 22 + Math.random() * 9 // 22..31px dramatic close-up ice crystals
+                : 12 + Math.random() * 10 // 12..22px near crystals & flurries
               : isMobile
-                ? 24 + Math.random() * 18
-                : 28 + Math.random() * 28 // 28..56px bokeh
+                ? 28 + Math.random() * 22
+                : 34 + Math.random() * 32 // 34..66px foreground crystal bokeh
 
       // Brisk, natural winter snowfall speeds that pick up quickly after page load
       const baseVy =
@@ -350,13 +406,17 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
               ? 0.76 + Math.random() * 0.24
               : 0.24 + Math.random() * 0.22
 
-      // Pure realistic ice crystals across all depth layers (zero artificial polygons)
+      // Realistic winter mix: 5 high-res ice crystals interwoven with soft airy frost flurries & fine snow powder
       const spriteIndex =
         depth === 0
-          ? 6 // delicate distant crystalline ice grain glint
+          ? Math.random() < 0.72
+            ? 6 // fine crystalline snow powder glint
+            : 7 + Math.floor(Math.random() * 2) // tiny distant airy flurry
           : depth === 3
             ? 5 // soft out-of-focus foreground crystal bokeh
-            : Math.floor(Math.random() * 5) // 5 authentic 6-branch real-world ice crystal varieties
+            : Math.random() < 0.72
+              ? Math.floor(Math.random() * 5) // 5 authentic 6-branch real-world ice crystals
+              : 7 + Math.floor(Math.random() * 2) // soft airy multi-grain snow flurries between crystals
 
       return {
         x: Math.random() * width,

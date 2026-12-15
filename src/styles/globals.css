@@ -938,29 +938,30 @@ textarea {
   html:not([data-site-motion="on"]) .home-motion-pending { opacity: 1; }
 }
 
-/* Warm off-white / winter stone ground ONLY while admin snow effect is enabled.
-   Removing the snow toggle in Admin removes [data-snow-theme="true"] and restores exact original colors. */
+/* Cool winter-mist off-white ground ONLY while admin snow effect is enabled.
+   Cooler slate-pearl undertone makes pure white snow crystals pop cleanly;
+   removing the snow toggle in Admin removes [data-snow-theme="true"] and restores exact original colors. */
 body:has([data-ui-scope="storefront"][data-snow-theme="true"]) {
-  background-color: #eae4de;
+  background-color: #e1e6ec;
 }
 [data-ui-scope="storefront"][data-snow-theme="true"] {
-  --color-background: 234 228 222;
-  --color-surface: 226 219 212;
-  --color-card: 243 239 235;
-  --color-subtle: 229 223 217;
-  background-color: #eae4de;
+  --color-background: 225 230 236;
+  --color-surface: 217 223 230;
+  --color-card: 239 242 246;
+  --color-subtle: 221 226 233;
+  background-color: #e1e6ec;
 }
 [data-ui-scope="storefront"][data-snow-theme="true"] .bg-\[\#fffdfb\],
 [data-ui-scope="storefront"][data-snow-theme="true"] .bg-\[\#f6f7f8\],
 [data-ui-scope="storefront"][data-snow-theme="true"] .bg-\[\#f5f6f7\],
 [data-ui-scope="storefront"][data-snow-theme="true"] .bg-\[\#faf7f5\],
 [data-ui-scope="storefront"][data-snow-theme="true"] .bg-\[\#fafafa\] {
-  background-color: #eae4de;
+  background-color: #e1e6ec;
 }
 [data-ui-scope="storefront"][data-snow-theme="true"] :is(main, section, header).bg-white,
 [data-ui-scope="storefront"][data-snow-theme="true"] div.min-h-screen.bg-white {
-  background-color: #eee8e2;
+  background-color: #e6ebf0;
 }
 [data-ui-scope="storefront"][data-snow-theme="true"] .bg-\[\#fbf8f5\] {
-  background-color: #f2ede8;
+  background-color: #edf0f4;
 }
