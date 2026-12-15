@@ -18,7 +18,7 @@ type Slide = {
 }
 
 export default function MobileHeroSlider({ slides, prioritize = true, snowEffect = false, snowFlakes = true }: { slides: Slide[]; prioritize?: boolean; snowEffect?: boolean; snowFlakes?: boolean }) {
-  const { activeIndex, select: scrollToSlide, gestures } = useFadeSlider(slides.length, false)
+  const { activeIndex, select: scrollToSlide, gestures } = useFadeSlider(slides.length, true, 5500, false)
 
   if (!slides || slides.length === 0) return null
 

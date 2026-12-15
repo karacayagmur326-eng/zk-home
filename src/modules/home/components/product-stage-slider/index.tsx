@@ -108,8 +108,9 @@ export default function ProductStageSlider({
   const fadeAutoplay = autoplay && forceIndex === undefined
   const { activeIndex: rawActiveIndex, select, paused, toggle, gestures } = useFadeSlider(
     count,
-    fadeAutoplay && loadedImages === (1 << count) - 1,
-    11000
+    fadeAutoplay,
+    6000,
+    false
   )
 
   const activeIndex = forceIndex !== undefined ? Math.max(0, Math.min(forceIndex, count - 1)) : rawActiveIndex

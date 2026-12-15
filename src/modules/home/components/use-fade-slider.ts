@@ -3,7 +3,12 @@
 import { useEffect, useRef, useState, type TouchEvent, type PointerEvent } from "react"
 import useMotionEnabled from "./use-motion-enabled"
 
-export default function useFadeSlider(count: number, autoplay = true, intervalMs = 5000) {
+export default function useFadeSlider(
+  count: number,
+  autoplay = true,
+  intervalMs = 5000,
+  pauseOnHover = true
+) {
   const [activeIndex, setActiveIndex] = useState(0)
   const [paused, setPaused] = useState(false)
   const [hovered, setHovered] = useState(false)
@@ -13,7 +18,7 @@ export default function useFadeSlider(count: number, autoplay = true, intervalMs
   const [element, setElement] = useState<HTMLElement | null>(null)
   const [inView, setInView] = useState(true)
   const touch = useRef<{ x: number; y: number } | null>(null)
-  const isPlaying = autoplay && count > 1 && !paused && !hovered && !focused && motionEnabled && visible && inView
+  const isPlaying = autoplay && count > 1 && !paused && (!pauseOnHover || !hovered) && !focused && motionEnabled && visible && inView
 
   useEffect(() => {
     if (!element || typeof IntersectionObserver === "undefined") return
