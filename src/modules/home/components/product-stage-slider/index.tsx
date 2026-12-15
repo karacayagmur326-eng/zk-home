@@ -82,6 +82,7 @@ export default function ProductStageSlider({
   forceIndex,
   autoplay = true,
   snowEffect = false,
+  snowFlakes = true,
   onFieldClick,
 }: {
   slides?: SlideItem[]
@@ -89,6 +90,7 @@ export default function ProductStageSlider({
   forceIndex?: number
   autoplay?: boolean
   snowEffect?: boolean
+  snowFlakes?: boolean
   onFieldClick?: (field: string) => void
 }) {
   const activeSlides: SlideItem[] =
@@ -209,7 +211,7 @@ export default function ProductStageSlider({
         <span className={styles.copyShade} aria-hidden="true" />
       </div>
 
-      <HeroSnowfall enabled={snowEffect} variant="stage" />
+      <HeroSnowfall enabled={snowEffect} variant="stage" showFlakes={snowFlakes} />
 
       <div
         className={styles.scene}

@@ -443,7 +443,7 @@ export default function SlidersAdminPage() {
       })
       if (!res.ok) throw new Error("Güncellenemedi")
       showToast(
-        next ? "Hero kar yağma efekti açıldı." : "Hero kar yağma efekti kapatıldı.",
+        next ? "Site geneli kar yağma efekti açıldı." : "Site geneli kar yağma efekti kapatıldı.",
         next ? "success" : "info"
       )
     } catch {
@@ -521,7 +521,7 @@ export default function SlidersAdminPage() {
                 ? "bg-sky-50 border-sky-200 text-sky-800 shadow-xs"
                 : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
             } ${savingSnow ? "opacity-60 pointer-events-none" : ""}`}
-            title="Ana sayfa hero/slider bölümünde zarif kar yağma efektini açıp kapatır"
+            title="Tüm sitede mouse etkileşimli kar yağma efektini açıp kapatır"
           >
             <input
               type="checkbox"

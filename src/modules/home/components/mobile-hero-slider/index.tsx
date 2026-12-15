@@ -17,7 +17,7 @@ type Slide = {
   sortOrder: number
 }
 
-export default function MobileHeroSlider({ slides, prioritize = true, snowEffect = false }: { slides: Slide[]; prioritize?: boolean; snowEffect?: boolean }) {
+export default function MobileHeroSlider({ slides, prioritize = true, snowEffect = false, snowFlakes = true }: { slides: Slide[]; prioritize?: boolean; snowEffect?: boolean; snowFlakes?: boolean }) {
   const { activeIndex, select: scrollToSlide, gestures } = useFadeSlider(slides.length, false)
 
   if (!slides || slides.length === 0) return null
@@ -28,7 +28,7 @@ export default function MobileHeroSlider({ slides, prioritize = true, snowEffect
       <div
         className="relative h-[clamp(240px,60vw,280px)] touch-pan-y"
       >
-        <HeroSnowfall enabled={snowEffect} variant="compact" />
+        <HeroSnowfall enabled={snowEffect} variant="compact" showFlakes={snowFlakes} />
         {slides.map((slide, idx) => (
           <article
             key={slide.id || idx}

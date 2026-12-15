@@ -9,6 +9,7 @@ import DesktopCartSidebar from "@modules/layout/components/desktop-cart-sidebar"
 import { getMobileSettings } from "@lib/content/mobile-settings"
 
 import MaintenanceScreen from "@modules/layout/components/maintenance-screen"
+import SiteSnowfall from "@modules/layout/components/site-snowfall"
 import { getThemeSettings } from "@lib/content/theme-settings"
 
 export const metadata: Metadata = {
@@ -33,6 +34,7 @@ export default async function PageLayout(props: { children: React.ReactNode }) {
       <div>{props.children}</div>
       <DesktopCartSidebar />
       <Footer />
+      <SiteSnowfall enabled={Boolean(themeSettings?.hero_snow_effect)} />
     </div>
     </StorefrontSession>
   )

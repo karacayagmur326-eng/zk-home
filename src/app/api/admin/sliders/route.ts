@@ -63,7 +63,7 @@ export async function PATCH(req: NextRequest) {
       [enabled]
     )
     await flushAllSiteCache()
-    revalidatePath("/")
+    revalidatePath("/", "layout")
     return NextResponse.json({ success: true, hero_snow_effect: enabled })
   } catch (e: any) {
     return NextResponse.json({ error: e.message || "Ayar güncellenemedi." }, { status: 500 })
