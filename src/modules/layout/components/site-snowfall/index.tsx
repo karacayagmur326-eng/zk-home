@@ -268,16 +268,16 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
     resize()
 
     const isMobile = width < 768
-    // Starts calm (~35% active at t=0), then steadily intensifies over ~45s to full dense winter snowfall
+    // Starts lively (~55% active at t=0), then quickly intensifies over ~14s to full dense winter snowfall
     const distantCount = isMobile ? 160 : 400
     const midCount = isMobile ? 150 : 370
     const nearCount = isMobile ? 55 : 145
     const bokehCount = isMobile ? 15 : 35
 
     const makeFlake = (depth: number, indexRatio: number): Flake => {
-      // First 35% are already falling immediately; remaining 65% gradually join between 3s and 45s
-      const initial = indexRatio < 0.35
-      const spawnAt = initial ? 0 : 3 + ((indexRatio - 0.35) / 0.65) * 42
+      // First 55% are already falling immediately; remaining 45% quickly join between 0.5s and 14s
+      const initial = indexRatio < 0.55
+      const spawnAt = initial ? 0 : 0.5 + ((indexRatio - 0.55) / 0.45) * 13.5
 
       const z =
         depth === 0
@@ -299,15 +299,15 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
                 ? 24 + Math.random() * 18
                 : 28 + Math.random() * 28 // 28..56px bokeh
 
-      // Calm, unhurried, realistic winter snowfall speeds
+      // Lively, natural winter snowfall speeds
       const baseVy =
         depth === 0
-          ? 24 + Math.random() * 18
+          ? 32 + Math.random() * 22
           : depth === 1
-            ? 40 + Math.random() * 26
+            ? 50 + Math.random() * 30
             : depth === 2
-              ? 64 + Math.random() * 34
-              : 86 + Math.random() * 38
+              ? 78 + Math.random() * 38
+              : 102 + Math.random() * 42
 
       const alpha =
         depth === 0
@@ -459,9 +459,9 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
         if (Math.abs(vortex.energy) < 0.04) vortex.energy = 0
       }
 
-      // Progressive "lapa lapa" intensification over 45 seconds:
-      // starts calm, then both flake count AND flake fluffiness steadily build up
-      const lapaProgress = Math.min(1, elapsed / 45)
+      // Progressive "lapa lapa" intensification over 15 seconds:
+      // starts lively, then both flake count AND flake fluffiness quickly build up
+      const lapaProgress = Math.min(1, elapsed / 15)
       const lapaSizeBoost = 1 + lapaProgress * 0.45 // up to +45% fluffier flakes
       const lapaFloatFactor = 1 - lapaProgress * 0.14
 
