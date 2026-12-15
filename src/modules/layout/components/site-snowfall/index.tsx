@@ -360,9 +360,9 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
     const bokehCount = isMobile ? 6 : 35
 
     const makeFlake = (depth: number, indexRatio: number): Flake => {
-      // First 75% are falling immediately across the screen; remaining 25% join rapidly within 2.2s
+      // First 75% are falling immediately across the screen; remaining 25% join rapidly within 1.2s
       const initial = indexRatio < 0.75
-      const spawnAt = initial ? 0 : 0.05 + ((indexRatio - 0.75) / 0.25) * 2.15
+      const spawnAt = initial ? 0 : 0.04 + ((indexRatio - 0.75) / 0.25) * 1.16
 
       const z =
         depth === 0
@@ -390,15 +390,15 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
                 ? 26 + Math.random() * 18
                 : 34 + Math.random() * 32) * mobileSizeScale
 
-      // Brisk, natural winter snowfall speeds that pick up quickly after page load
+      // Energetic, crisp winter snowfall speeds that accelerate quickly right after page load
       const baseVy =
         depth === 0
-          ? 38 + Math.random() * 24
+          ? 52 + Math.random() * 32
           : depth === 1
-            ? 60 + Math.random() * 34
+            ? 82 + Math.random() * 44
             : depth === 2
-              ? 92 + Math.random() * 44
-              : 118 + Math.random() * 48
+              ? 122 + Math.random() * 56
+              : 155 + Math.random() * 60
 
       const alpha =
         depth === 0
@@ -552,10 +552,10 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
         if (Math.abs(vortex.energy) < 0.04) vortex.energy = 0
       }
 
-      // Ultra-snappy "lapa lapa" ramp-up over 2.5 seconds so even quick visitors see full snowfall immediately
-      const lapaProgress = Math.min(1, elapsed / 2.5)
+      // Ultra-fast acceleration over 1.4 seconds so snowfall picks up pace almost immediately
+      const lapaProgress = Math.min(1, elapsed / 1.4)
       const lapaSizeBoost = 1 + lapaProgress * (isMobile ? 0.22 : 0.45) // gentler growth on narrow mobile screens
-      const speedRampFactor = 0.95 + lapaProgress * 0.3 // brisk from the start, settles at 1.25x within 2.5s
+      const speedRampFactor = 0.78 + lapaProgress * 0.57 // visibly accelerates from 0.78x to 1.35x in 1.4s
 
       // Calm natural winter breeze waves (independent of mouse)
       const ambientBreeze =
