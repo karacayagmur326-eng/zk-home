@@ -12,86 +12,66 @@ type Flake = {
   alpha: number
   rotation: number
   rotSpeed: number
+  tumblePhase: number
+  tumbleSpeed: number
   swayPhase: number
   swaySpeed: number
   swayAmp: number
-  depth: number // 0: distant crisp specks, 1: mid organic flakes, 2: large Cartier bokeh flakes
+  depth: number // 0: fine dust speck (1-3px), 1: tumbling irregular crystal fleck (4-8px), 2: rare soft bokeh
+  z: number // continuous 0.25..1.8 depth factor for smooth 3D parallax & wind response
   spriteIndex: number
 }
 
-type MistPuff = {
-  x: number
-  y: number
-  vx: number
-  vy: number
-  radius: number
-  alpha: number
-  maxAlpha: number
-  life: number
-  maxLife: number
-}
-
-type BurstFlake = {
-  x: number
-  y: number
-  vx: number
-  vy: number
-  size: number
-  alpha: number
-  life: number
-  maxLife: number
-  rotation: number
-  rotSpeed: number
-  spriteIndex: number
-}
-
-// Pre-render Cartier-style organic crystalline flakes, large out-of-focus bokeh flakes,
-// and a soft frosted mist sprite once for smooth 60fps performance.
-function createSnowAssets() {
+// Pre-render sharp irregular crystalline flecks (NOT round polka-dots) and rare ultra-soft bokeh.
+function createCartierSprites(): HTMLCanvasElement[] {
   const sprites: HTMLCanvasElement[] = []
 
-  const organicShapes = [
+  // 0..3: Sharp, angular, asymmetric crystalline snow flecks (irregular polygon flakes)
+  const crystalShapes = [
     [
-      [0.0, -0.94], [0.44, -0.68], [0.9, -0.22], [0.78, 0.38],
-      [0.32, 0.88], [-0.3, 0.9], [-0.8, 0.44], [-0.9, -0.18], [-0.46, -0.76],
+      [0.0, -1.0], [0.28, -0.52], [0.86, -0.45], [0.46, 0.08],
+      [0.72, 0.72], [0.08, 0.56], [-0.45, 0.92], [-0.52, 0.24], [-0.95, -0.18], [-0.36, -0.46],
     ],
     [
-      [0.08, -0.96], [0.6, -0.54], [0.94, 0.06], [0.54, 0.7],
-      [-0.08, 0.94], [-0.66, 0.58], [-0.92, -0.06], [-0.5, -0.7],
+      [0.12, -0.96], [0.68, -0.44], [0.92, 0.14], [0.34, 0.62],
+      [-0.14, 0.96], [-0.62, 0.42], [-0.92, -0.12], [-0.38, -0.58],
     ],
     [
-      [-0.12, -0.9], [0.48, -0.78], [0.86, -0.14], [0.7, 0.54],
-      [0.14, 0.92], [-0.5, 0.74], [-0.88, 0.18], [-0.64, -0.56],
+      [-0.18, -0.92], [0.48, -0.68], [0.88, -0.05], [0.54, 0.58],
+      [0.02, 0.88], [-0.58, 0.64], [-0.86, 0.04], [-0.42, -0.62],
+    ],
+    [
+      [0.0, -0.95], [0.52, -0.22], [0.96, 0.18], [0.28, 0.48],
+      [-0.08, 0.96], [-0.44, 0.36], [-0.94, 0.06], [-0.46, -0.34],
     ],
   ]
 
-  // 0..2: Mid organic crystalline flakes
-  for (const pts of organicShapes) {
+  for (const pts of crystalShapes) {
     const c = document.createElement("canvas")
-    c.width = 64
-    c.height = 64
+    c.width = 40
+    c.height = 40
     const ctx = c.getContext("2d")
     if (ctx) {
-      const cx = 32
-      const cy = 32
-      const r = 21
+      const cx = 20
+      const cy = 20
+      const r = 13
 
-      // Soft depth shadow so flakes pop clearly on light marble/white sections too
+      // Very delicate crisp edge shadow (no muddy gray ring)
       ctx.save()
       ctx.beginPath()
       pts.forEach(([px, py], i) => {
-        const x = cx + px * (r + 2.5)
-        const y = cy + py * (r + 2.5)
+        const x = cx + px * (r + 0.8)
+        const y = cy + py * (r + 0.8)
         if (i === 0) ctx.moveTo(x, y)
         else ctx.lineTo(x, y)
       })
       ctx.closePath()
-      ctx.fillStyle = "rgba(92, 112, 138, 0.32)"
-      ctx.filter = "blur(2.8px)"
+      ctx.fillStyle = "rgba(125, 138, 156, 0.16)"
+      ctx.filter = "blur(1.2px)"
       ctx.fill()
       ctx.restore()
 
-      // Luminous crystalline snow core
+      // Pure crisp snow crystal body
       ctx.save()
       ctx.beginPath()
       pts.forEach(([px, py], i) => {
@@ -101,99 +81,65 @@ function createSnowAssets() {
         else ctx.lineTo(x, y)
       })
       ctx.closePath()
-      const grad = ctx.createRadialGradient(cx - 3, cy - 3, 2, cx, cy, r + 3)
+      const grad = ctx.createRadialGradient(cx - 2, cy - 2, 1, cx, cy, r + 1)
       grad.addColorStop(0, "rgba(255, 255, 255, 1)")
-      grad.addColorStop(0.65, "rgba(253, 251, 254, 0.95)")
-      grad.addColorStop(1, "rgba(246, 240, 244, 0.12)")
+      grad.addColorStop(0.75, "rgba(255, 253, 255, 0.92)")
+      grad.addColorStop(1, "rgba(255, 250, 252, 0.2)")
       ctx.fillStyle = grad
-      ctx.filter = "blur(0.9px)"
+      ctx.filter = "blur(0.4px)"
       ctx.fill()
       ctx.restore()
     }
     sprites.push(c)
   }
 
-  // 3..4: Large dramatic Cartier foreground depth-of-field bokeh flakes (40..105px on screen)
-  for (let b = 0; b < 2; b++) {
-    const c = document.createElement("canvas")
-    c.width = 160
-    c.height = 160
-    const ctx = c.getContext("2d")
-    if (ctx) {
-      const cx = 80
-      const cy = 80
-      const pts = organicShapes[b]
-      const r = 52
-
-      // Subtle icy outer shadow ring for visibility on light backgrounds
-      ctx.save()
-      ctx.beginPath()
-      pts.forEach(([px, py], i) => {
-        const x = cx + px * (r + 3)
-        const y = cy + py * (r + 3)
-        if (i === 0) ctx.moveTo(x, y)
-        else ctx.lineTo(x, y)
-      })
-      ctx.closePath()
-      ctx.fillStyle = "rgba(116, 132, 154, 0.18)"
-      ctx.filter = "blur(9px)"
-      ctx.fill()
-      ctx.restore()
-
-      // Soft feathered white bokeh body
-      ctx.save()
-      ctx.beginPath()
-      pts.forEach(([px, py], i) => {
-        const x = cx + px * r
-        const y = cy + py * r
-        if (i === 0) ctx.moveTo(x, y)
-        else ctx.lineTo(x, y)
-      })
-      ctx.closePath()
-      const grad = ctx.createRadialGradient(cx - 6, cy - 6, 6, cx, cy, r + 8)
-      grad.addColorStop(0, "rgba(255, 255, 255, 0.96)")
-      grad.addColorStop(0.62, "rgba(252, 248, 250, 0.72)")
-      grad.addColorStop(1, "rgba(255, 255, 255, 0)")
-      ctx.fillStyle = grad
-      ctx.filter = "blur(7.5px)"
-      ctx.fill()
-      ctx.restore()
-    }
-    sprites.push(c)
+  // 4: Ultra-soft rare foreground camera-lens bokeh (ghostly, never a hard circle)
+  const bokeh = document.createElement("canvas")
+  bokeh.width = 180
+  bokeh.height = 180
+  const bctx = bokeh.getContext("2d")
+  if (bctx) {
+    const cx = 90
+    const cy = 90
+    const pts = crystalShapes[1]
+    const r = 56
+    bctx.save()
+    bctx.beginPath()
+    pts.forEach(([px, py], i) => {
+      const x = cx + px * r
+      const y = cy + py * r
+      if (i === 0) bctx.moveTo(x, y)
+      else bctx.lineTo(x, y)
+    })
+    bctx.closePath()
+    const grad = bctx.createRadialGradient(cx, cy, 8, cx, cy, r + 12)
+    grad.addColorStop(0, "rgba(255, 255, 255, 0.9)")
+    grad.addColorStop(0.55, "rgba(255, 252, 254, 0.45)")
+    grad.addColorStop(1, "rgba(255, 255, 255, 0)")
+    bctx.fillStyle = grad
+    bctx.filter = "blur(11px)"
+    bctx.fill()
+    bctx.restore()
   }
+  sprites.push(bokeh)
 
-  // 5: Crisp pinpoint distant snow speck
+  // 5: Ultra-fine luminous pinpoint snow dust speck (Cartier signature background sparkle)
   const speck = document.createElement("canvas")
-  speck.width = 20
-  speck.height = 20
+  speck.width = 12
+  speck.height = 12
   const sctx = speck.getContext("2d")
   if (sctx) {
-    const grad = sctx.createRadialGradient(10, 10, 0.6, 10, 10, 8.5)
+    const grad = sctx.createRadialGradient(6, 6, 0.3, 6, 6, 5)
     grad.addColorStop(0, "rgba(255, 255, 255, 1)")
-    grad.addColorStop(0.45, "rgba(250, 252, 255, 0.92)")
-    grad.addColorStop(0.75, "rgba(96, 116, 142, 0.36)")
+    grad.addColorStop(0.45, "rgba(255, 255, 255, 0.85)")
+    grad.addColorStop(0.75, "rgba(140, 152, 168, 0.14)")
     grad.addColorStop(1, "rgba(255, 255, 255, 0)")
     sctx.fillStyle = grad
-    sctx.fillRect(0, 0, 20, 20)
+    sctx.fillRect(0, 0, 12, 12)
   }
   sprites.push(speck)
 
-  // Soft frosted mist puff sprite for Cartier-style luminous cursor trail
-  const mist = document.createElement("canvas")
-  mist.width = 180
-  mist.height = 180
-  const mctx = mist.getContext("2d")
-  if (mctx) {
-    const grad = mctx.createRadialGradient(90, 90, 4, 90, 90, 86)
-    grad.addColorStop(0, "rgba(255, 255, 255, 0.72)")
-    grad.addColorStop(0.35, "rgba(253, 244, 247, 0.42)")
-    grad.addColorStop(0.68, "rgba(242, 232, 238, 0.14)")
-    grad.addColorStop(1, "rgba(255, 255, 255, 0)")
-    mctx.fillStyle = grad
-    mctx.fillRect(0, 0, 180, 180)
-  }
-
-  return { sprites, mist }
+  return sprites
 }
 
 export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
@@ -209,7 +155,7 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
     const ctx = canvas.getContext("2d", { alpha: true })
     if (!ctx) return
 
-    const { sprites, mist } = createSnowAssets()
+    const sprites = createCartierSprites()
     let width = window.innerWidth
     let height = window.innerHeight
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
@@ -224,34 +170,44 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
     resize()
 
     const isMobile = width < 768
-    const count = isMobile ? 120 : 260
+    // Airy, refined Cartier density: mostly ultra-fine dust + delicate tumbling flecks + 3-4 rare bokeh
+    const count = isMobile ? 110 : 240
 
-    const makeFlake = (randomY: boolean): Flake => {
+    const makeFlake = (randomY: boolean, forceBokeh = false): Flake => {
       const r = Math.random()
-      // 46% crisp distant specks, 46% organic mid flakes, 8% dramatic Cartier foreground bokeh flakes
-      const depth = r < 0.46 ? 0 : r < 0.92 ? 1 : 2
+      const depth = forceBokeh ? 2 : r < 0.74 ? 0 : 1
+      const z =
+        depth === 0
+          ? 0.3 + Math.random() * 0.55
+          : depth === 1
+            ? 0.85 + Math.random() * 0.65
+            : 1.55 + Math.random() * 0.45
+
       const size =
         depth === 0
-          ? 2.8 + Math.random() * 2.6
+          ? 1.6 + Math.random() * 2.2 // fine crisp snow dust (1.6..3.8px)
           : depth === 1
-            ? 6.5 + Math.random() * 9.5
+            ? 4.2 + Math.random() * 4.8 // delicate tumbling crystal flecks (4.2..9px)
             : isMobile
-              ? 28 + Math.random() * 34
-              : 42 + Math.random() * 64
+              ? 36 + Math.random() * 28
+              : 54 + Math.random() * 52 // rare ghostly foreground bokeh
+
       const baseVy =
         depth === 0
-          ? 18 + Math.random() * 18
+          ? 14 + Math.random() * 18
           : depth === 1
-            ? 32 + Math.random() * 28
-            : 52 + Math.random() * 38
+            ? 24 + Math.random() * 22
+            : 38 + Math.random() * 24
+
       const alpha =
         depth === 0
-          ? 0.72 + Math.random() * 0.28
+          ? 0.55 + Math.random() * 0.45
           : depth === 1
-            ? 0.68 + Math.random() * 0.3
-            : 0.34 + Math.random() * 0.32
+            ? 0.58 + Math.random() * 0.34
+            : 0.18 + Math.random() * 0.16
+
       const spriteIndex =
-        depth === 0 ? 5 : depth === 1 ? Math.floor(Math.random() * 3) : 3 + Math.floor(Math.random() * 2)
+        depth === 0 ? 5 : depth === 1 ? Math.floor(Math.random() * 4) : 4
 
       return {
         x: Math.random() * width,
@@ -262,20 +218,25 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
         size,
         alpha,
         rotation: Math.random() * Math.PI * 2,
-        rotSpeed: (Math.random() - 0.5) * (depth === 2 ? 0.35 : 0.95),
+        rotSpeed: (Math.random() - 0.5) * (depth === 2 ? 0.25 : 1.1),
+        tumblePhase: Math.random() * Math.PI * 2,
+        tumbleSpeed: 1.1 + Math.random() * 1.8,
         swayPhase: Math.random() * Math.PI * 2,
-        swaySpeed: 0.45 + Math.random() * 0.85,
-        swayAmp: depth === 0 ? 12 + Math.random() * 14 : 22 + Math.random() * 26,
+        swaySpeed: 0.4 + Math.random() * 0.75,
+        swayAmp: depth === 0 ? 8 + Math.random() * 10 : 16 + Math.random() * 18,
         depth,
+        z,
         spriteIndex,
       }
     }
 
-    const flakes: Flake[] = Array.from({ length: count }, () => makeFlake(true))
-    const mistPuffs: MistPuff[] = []
-    const burstFlakes: BurstFlake[] = []
+    const bokehCount = isMobile ? 2 : 4
+    const flakes: Flake[] = [
+      ...Array.from({ length: count - bokehCount }, () => makeFlake(true, false)),
+      ...Array.from({ length: bokehCount }, () => makeFlake(true, true)),
+    ]
 
-    // Mouse-driven wind, local swirl & Cartier luminous frosted trail
+    // Continuous mouse wind steering + smooth sweep impulse + local swirl
     const pointer = {
       x: width * 0.5,
       y: height * 0.5,
@@ -283,65 +244,29 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
       prevY: height * 0.5,
       vx: 0,
       vy: 0,
+      normX: 0, // -1 (left) .. +1 (right) continuously steers fall angle
       active: false,
       lastMove: 0,
     }
 
-    let globalWindX = 0
-    let targetWindX = 0
-    let lastTrailTime = 0
+    let currentWindX = 0
+    let sweepImpulseX = 0
 
     const onPointerMove = (e: PointerEvent) => {
       const now = performance.now()
       const dx = e.clientX - pointer.prevX
       const dy = e.clientY - pointer.prevY
-      const speed = Math.hypot(dx, dy)
       pointer.prevX = pointer.x
       pointer.prevY = pointer.y
       pointer.x = e.clientX
       pointer.y = e.clientY
+      pointer.normX = (e.clientX / Math.max(width, 1) - 0.5) * 2
 
       if (pointer.active && now - pointer.lastMove < 140) {
-        pointer.vx = Math.max(-60, Math.min(60, dx))
-        pointer.vy = Math.max(-45, Math.min(45, dy))
-        // Strong, graceful wind direction driven by mouse sweep + cursor side
-        const normalizedX = (e.clientX / Math.max(width, 1) - 0.5) * 2
-        targetWindX = Math.max(-240, Math.min(240, targetWindX * 0.5 + dx * 6.8 + normalizedX * 55))
-
-        // Spawn Cartier-style luminous frosted mist cloud & extra snow sparkles along cursor path
-        if (speed > 2.5 && now - lastTrailTime > 22) {
-          lastTrailTime = now
-          if (mistPuffs.length < 36) {
-            mistPuffs.push({
-              x: e.clientX + (Math.random() - 0.5) * 18,
-              y: e.clientY + (Math.random() - 0.5) * 18,
-              vx: pointer.vx * 1.6 + (Math.random() - 0.5) * 16,
-              vy: pointer.vy * 1.1 + 10 + Math.random() * 14,
-              radius: 54 + Math.min(68, speed * 1.8) + Math.random() * 24,
-              alpha: 0,
-              maxAlpha: Math.min(0.42, 0.16 + speed * 0.008),
-              life: 0,
-              maxLife: 0.9 + Math.random() * 0.55,
-            })
-          }
-          // Spawn 1-2 sparkling snow flecks swept off the cursor
-          const spawnCount = speed > 14 ? 2 : 1
-          for (let s = 0; s < spawnCount && burstFlakes.length < 48; s++) {
-            burstFlakes.push({
-              x: e.clientX + (Math.random() - 0.5) * 24,
-              y: e.clientY + (Math.random() - 0.5) * 24,
-              vx: pointer.vx * (2.2 + Math.random() * 2.0) + (Math.random() - 0.5) * 35,
-              vy: pointer.vy * 1.4 + 18 + Math.random() * 34,
-              size: 4 + Math.random() * 7.5,
-              alpha: 0.85,
-              life: 0,
-              maxLife: 0.95 + Math.random() * 0.7,
-              rotation: Math.random() * Math.PI * 2,
-              rotSpeed: (Math.random() - 0.5) * 2.4,
-              spriteIndex: Math.floor(Math.random() * 3),
-            })
-          }
-        }
+        pointer.vx = Math.max(-55, Math.min(55, dx))
+        pointer.vy = Math.max(-40, Math.min(40, dy))
+        // Sweeping mouse adds immediate wind gust in the exact direction of movement
+        sweepImpulseX = Math.max(-220, Math.min(220, sweepImpulseX * 0.65 + dx * 5.2))
       } else {
         pointer.vx = 0
         pointer.vy = 0
@@ -354,6 +279,7 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
       pointer.active = false
       pointer.vx = 0
       pointer.vy = 0
+      pointer.normX = 0
     }
 
     window.addEventListener("pointermove", onPointerMove, { passive: true })
@@ -378,69 +304,50 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
       lastTime = now
 
       const idleMs = now - pointer.lastMove
-      if (idleMs > 90) {
-        targetWindX *= Math.pow(0.32, dt)
+      if (idleMs > 60) {
+        sweepImpulseX *= Math.pow(0.22, dt)
         pointer.vx *= Math.pow(0.08, dt)
         pointer.vy *= Math.pow(0.08, dt)
       }
-      globalWindX += (targetWindX - globalWindX) * Math.min(1, dt * 5.2)
+
+      // Mouse X position smoothly steers continuous diagonal breeze (-95..+95 px/s) + sweep gust
+      const steadyBreeze = pointer.active ? pointer.normX * 95 : 0
+      const targetWind = steadyBreeze + sweepImpulseX
+      currentWindX += (targetWind - currentWindX) * Math.min(1, dt * 4.2)
 
       ctx.clearRect(0, 0, width, height)
 
-      // 1. Draw Cartier-style luminous frosted mist trail underneath particles
-      for (let i = mistPuffs.length - 1; i >= 0; i--) {
-        const m = mistPuffs[i]
-        m.life += dt
-        if (m.life >= m.maxLife) {
-          mistPuffs.splice(i, 1)
-          continue
-        }
-        const t = m.life / m.maxLife
-        m.x += m.vx * dt
-        m.y += m.vy * dt
-        m.vx *= Math.pow(0.18, dt)
-        m.vy *= Math.pow(0.45, dt)
-        m.radius += 28 * dt
-        // Smooth fade-in then diffuse fade-out
-        const env = t < 0.18 ? t / 0.18 : 1 - (t - 0.18) / 0.82
-        m.alpha = m.maxAlpha * Math.max(0, env)
-
-        ctx.save()
-        ctx.globalAlpha = m.alpha
-        ctx.drawImage(mist, m.x - m.radius, m.y - m.radius, m.radius * 2, m.radius * 2)
-        ctx.restore()
-      }
-
-      // 2. Draw ambient multi-depth snowfield reacting to mouse wind + local vortex
-      const interactionRadius = 210
-      const interactionRadiusSq = interactionRadius * interactionRadius
+      const swirlRadius = 185
+      const swirlRadiusSq = swirlRadius * swirlRadius
 
       for (let i = 0; i < flakes.length; i++) {
         const f = flakes[i]
         f.swayPhase += f.swaySpeed * dt
         f.rotation += f.rotSpeed * dt
+        f.tumblePhase += f.tumbleSpeed * dt
 
-        const depthFactor = f.depth === 0 ? 0.55 : f.depth === 1 ? 1.05 : 1.65
+        // 3D parallax wind: closer flakes drift faster than distant snow dust
         const naturalSway = Math.sin(f.swayPhase) * f.swayAmp
-        const desiredVx = globalWindX * depthFactor + naturalSway
+        const desiredVx = currentWindX * f.z + naturalSway
 
-        if (pointer.active && idleMs < 280) {
+        // Gentle cursor vortex/deflection as mouse passes through the snow
+        if (pointer.active && idleMs < 240) {
           const dx = f.x - pointer.x
           const dy = f.y - pointer.y
           const distSq = dx * dx + dy * dy
-          if (distSq < interactionRadiusSq && distSq > 1) {
+          if (distSq < swirlRadiusSq && distSq > 1) {
             const dist = Math.sqrt(distSq)
-            const falloff = (1 - dist / interactionRadius) ** 2
-            f.vx += pointer.vx * falloff * 24 * depthFactor * dt
-            f.vy += pointer.vy * falloff * 14 * depthFactor * dt
+            const falloff = (1 - dist / swirlRadius) ** 2
+            f.vx += pointer.vx * falloff * 18 * f.z * dt
+            f.vy += pointer.vy * falloff * 10 * f.z * dt
           }
         }
 
-        f.vx += (desiredVx - f.vx) * Math.min(1, dt * 3.6)
-        f.vy += (f.baseVy - f.vy) * Math.min(1, dt * 2.6)
+        f.vx += (desiredVx - f.vx) * Math.min(1, dt * 3.4)
+        f.vy += (f.baseVy - f.vy) * Math.min(1, dt * 2.4)
 
         f.x += f.vx * dt
-        f.y += Math.max(8, f.vy) * dt
+        f.y += Math.max(6, f.vy) * dt
 
         const margin = f.size + 24
         if (f.y > height + margin) {
@@ -452,36 +359,26 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
 
         const sprite = sprites[f.spriteIndex]
         ctx.save()
-        ctx.globalAlpha = f.alpha
         if (f.depth === 0) {
+          // Subtle twinkle on fine dust specks
+          const twinkle = 0.8 + 0.2 * Math.sin(f.tumblePhase)
+          ctx.globalAlpha = f.alpha * twinkle
           ctx.drawImage(sprite, f.x - f.size * 0.5, f.y - f.size * 0.5, f.size, f.size)
+        } else if (f.depth === 1) {
+          // 3D tumbling crystal flake (flattens & glints as it turns in the air)
+          const tumbleScaleX = 0.35 + 0.65 * Math.abs(Math.cos(f.tumblePhase))
+          ctx.globalAlpha = f.alpha * (0.75 + 0.25 * tumbleScaleX)
+          ctx.translate(f.x, f.y)
+          ctx.rotate(f.rotation)
+          ctx.scale(tumbleScaleX, 1)
+          ctx.drawImage(sprite, -f.size * 0.5, -f.size * 0.5, f.size, f.size)
         } else {
+          // Rare ghostly foreground bokeh
+          ctx.globalAlpha = f.alpha
           ctx.translate(f.x, f.y)
           ctx.rotate(f.rotation)
           ctx.drawImage(sprite, -f.size * 0.5, -f.size * 0.5, f.size, f.size)
         }
-        ctx.restore()
-      }
-
-      // 3. Draw extra cursor-swept sparkling snow flecks
-      for (let i = burstFlakes.length - 1; i >= 0; i--) {
-        const b = burstFlakes[i]
-        b.life += dt
-        if (b.life >= b.maxLife) {
-          burstFlakes.splice(i, 1)
-          continue
-        }
-        const t = b.life / b.maxLife
-        b.x += b.vx * dt
-        b.y += b.vy * dt
-        b.vx *= Math.pow(0.25, dt)
-        b.rotation += b.rotSpeed * dt
-
-        ctx.save()
-        ctx.globalAlpha = b.alpha * (1 - t)
-        ctx.translate(b.x, b.y)
-        ctx.rotate(b.rotation)
-        ctx.drawImage(sprites[b.spriteIndex], -b.size * 0.5, -b.size * 0.5, b.size, b.size)
         ctx.restore()
       }
     }
