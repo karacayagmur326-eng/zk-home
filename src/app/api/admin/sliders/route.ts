@@ -1,4 +1,4 @@
-import { ensureSliderSchema } from "@lib/content/slider-schema"
+import { ensureSliderSchema, sanitizeSliderTextColors } from "@lib/content/slider-schema"
 import { ensureDatabaseFeature } from "@lib/admin/schema-check"
 import { NextRequest, NextResponse } from "next/server"
 import { getAdminSession } from "@lib/admin/auth"
@@ -106,7 +106,10 @@ export async function POST(req: NextRequest) {
       product_detail,
       product_url,
       theme,
+      text_colors,
     } = body
+
+    const cleanTextColors = sanitizeSliderTextColors(text_colors)
 
     const persistedImageUrl = await persistInlineImageUrl(
       image_url,
@@ -129,8 +132,8 @@ export async function POST(req: NextRequest) {
         bg_color, button_text, button_link, button_color, button2_text, button2_link, 
         button2_color, text_color, features, right_features, top_bar_features, top_bar_color, is_active, order_index, 
         created_at, updated_at, image_reveal_end, image_reveal_enabled, image_reveal_settings,
-        product_title, product_detail, product_url, theme
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $23, $24, $25, $26::jsonb, $27, $28, $29, $30)
+        product_title, product_detail, product_url, theme, text_colors
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $23, $24, $25, $26::jsonb, $27, $28, $29, $30, $31::jsonb)
       RETURNING *`,
       [
         id,
@@ -163,6 +166,7 @@ export async function POST(req: NextRequest) {
         product_detail || null,
         product_url || null,
         theme || "warm",
+        cleanTextColors ? JSON.stringify(cleanTextColors) : null,
       ]
     )
 

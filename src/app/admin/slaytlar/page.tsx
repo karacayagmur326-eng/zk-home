@@ -24,8 +24,9 @@ import {
   Sliders,
   Settings,
 } from "@lib/icons"
-import { Loader2, Snowflake } from "lucide-react"
+import { Loader2, Palette, RotateCcw, Snowflake } from "lucide-react"
 import { categoryPath } from "@lib/seo/category"
+import type { SliderTextColors } from "@lib/content/slider-schema"
 
 const SYSTEM_PAGE_OPTIONS = [
   { title: "Ana Sayfa", url: "/" },
@@ -107,6 +108,7 @@ const EMPTY_SLIDER_FORM = {
   product_detail: "",
   product_url: "",
   theme: "warm",
+  text_colors: {} as SliderTextColors,
   is_active: true,
   order_index: 1,
 }
@@ -231,6 +233,7 @@ export default function SlidersAdminPage() {
       product_detail: slider.product_detail || "",
       product_url: slider.product_url || "",
       theme: slider.theme || (slider.bg_color === "#28221c" || slider.bg_color === "#4E5457" ? "gold" : "warm"),
+      text_colors: slider.text_colors && typeof slider.text_colors === "object" ? slider.text_colors : {},
       is_active: slider.is_active !== false,
       order_index: slider.order_index || 1,
     })
@@ -328,6 +331,7 @@ export default function SlidersAdminPage() {
         product_detail: formData.product_detail?.trim() || null,
         product_url: formData.product_url?.trim() || null,
         theme: formData.theme || "warm",
+        text_colors: formData.text_colors || {},
         is_active: formData.is_active !== false,
         order_index: Number(formData.order_index) || 1,
         button_color: "#44382f",
@@ -475,6 +479,64 @@ export default function SlidersAdminPage() {
     product_detail: formData.product_detail,
     product_url: formData.product_url,
     theme: formData.theme,
+    text_colors: formData.text_colors || {},
+  }
+
+  const activeThemeDefaults =
+    formData.theme === "gold"
+      ? { badge: "#eed6ae", line1: "#fff8ed", line2: "#e4bf7c", line3: "#fff8ed", subheading: "#e3d8ca", product_title: "#f1dfc2", product_detail: "#cbbba4" }
+      : formData.theme === "butterfly"
+        ? { badge: "#716582", line1: "#332c27", line2: "#817a9f", line3: "#332c27", subheading: "#786b60", product_title: "#594a3e", product_detail: "#8e7d6e" }
+        : { badge: "#716152", line1: "#332c27", line2: "#ac7965", line3: "#332c27", subheading: "#786b60", product_title: "#594a3e", product_detail: "#8e7d6e" }
+
+  const setTextColor = (key: keyof SliderTextColors, color: string) => {
+    setFormData((prev: any) => {
+      const next: SliderTextColors = { ...(prev.text_colors || {}) }
+      if (color) next[key] = color
+      else delete next[key]
+      return { ...prev, text_colors: next }
+    })
+  }
+
+  const renderColorPicker = (key: keyof SliderTextColors, label: string) => {
+    const custom = (formData.text_colors as SliderTextColors | undefined)?.[key] || ""
+    const displayHex = custom || activeThemeDefaults[key]
+    return (
+      <div className="inline-flex items-center gap-1 shrink-0">
+        <label
+          title={`${label} rengini seç${custom ? ` (${custom})` : " (Tema varsayılanı)"}`}
+          className={`relative inline-flex items-center justify-center w-8 h-8 rounded-xl border cursor-pointer transition-all shadow-2xs ${
+            custom
+              ? "border-[#C98484] ring-2 ring-rose-200/80 bg-white"
+              : "border-slate-300 bg-white hover:border-slate-400"
+          }`}
+        >
+          <span
+            className="w-5 h-5 rounded-lg border border-black/15 shadow-inner flex items-center justify-center"
+            style={{ backgroundColor: displayHex }}
+          >
+            <Palette className="w-2.5 h-2.5 text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.65)]" />
+          </span>
+          <input
+            type="color"
+            aria-label={`${label} rengi`}
+            value={displayHex}
+            onChange={(e) => setTextColor(key, e.target.value)}
+            className="sr-only"
+          />
+        </label>
+        {custom && (
+          <button
+            type="button"
+            onClick={() => setTextColor(key, "")}
+            title="Tema varsayılan rengine dön"
+            className="inline-flex items-center justify-center w-6 h-8 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+          >
+            <RotateCcw className="w-3 h-3" />
+          </button>
+        )}
+      </div>
+    )
   }
 
   // Helper for input highlighting on click-to-edit
@@ -840,14 +902,17 @@ export default function SlidersAdminPage() {
                     </label>
                     <span className="text-[10px] text-slate-400">Sliderın en üstündeki hap etiket</span>
                   </div>
-                  <input
-                    id="field-badge_text"
-                    type="text"
-                    value={formData.badge_text || ""}
-                    onChange={(e) => setFormData({ ...formData, badge_text: e.target.value })}
-                    placeholder="Örn: ZK HOME veya SİYAH & ALTIN"
-                    className={`w-full px-3 py-2 text-xs border rounded-xl font-semibold uppercase ${getFieldHighlightClass("badge_text")}`}
-                  />
+                  <div className="flex items-center gap-2">
+                    <input
+                      id="field-badge_text"
+                      type="text"
+                      value={formData.badge_text || ""}
+                      onChange={(e) => setFormData({ ...formData, badge_text: e.target.value })}
+                      placeholder="Örn: ZK HOME veya SİYAH & ALTIN"
+                      className={`flex-1 px-3 py-2 text-xs border rounded-xl font-semibold uppercase ${getFieldHighlightClass("badge_text")}`}
+                    />
+                    {renderColorPicker("badge", "Rozet metni")}
+                  </div>
                 </div>
 
                 {/* 3 Satırlı Başlık */}
@@ -866,42 +931,51 @@ export default function SlidersAdminPage() {
                       <span className="block text-[10px] font-bold text-slate-400 mb-1 uppercase">
                         1. Satır (Giriş)
                       </span>
-                      <input
-                        id="field-heading_line1"
-                        type="text"
-                        value={formData.heading_line1 || ""}
-                        onChange={(e) => setFormData({ ...formData, heading_line1: e.target.value })}
-                        placeholder="Evinize"
-                        className={`w-full px-3 py-1.5 text-xs border rounded-xl font-semibold ${getFieldHighlightClass("heading_line1")}`}
-                      />
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          id="field-heading_line1"
+                          type="text"
+                          value={formData.heading_line1 || ""}
+                          onChange={(e) => setFormData({ ...formData, heading_line1: e.target.value })}
+                          placeholder="Evinize"
+                          className={`min-w-0 flex-1 px-3 py-1.5 text-xs border rounded-xl font-semibold ${getFieldHighlightClass("heading_line1")}`}
+                        />
+                        {renderColorPicker("line1", "1. satır başlık")}
+                      </div>
                     </div>
 
                     <div>
                       <span className="block text-[10px] font-bold text-[#C98484] mb-1 uppercase">
                         2. Satır (★ Vurgulu Satır)
                       </span>
-                      <input
-                        id="field-heading_line2"
-                        type="text"
-                        value={formData.heading_line2 || ""}
-                        onChange={(e) => setFormData({ ...formData, heading_line2: e.target.value })}
-                        placeholder="İyi Gelen"
-                        className={`w-full px-3 py-1.5 text-xs border-2 border-rose-300 rounded-xl font-black text-slate-900 ${getFieldHighlightClass("heading_line2")}`}
-                      />
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          id="field-heading_line2"
+                          type="text"
+                          value={formData.heading_line2 || ""}
+                          onChange={(e) => setFormData({ ...formData, heading_line2: e.target.value })}
+                          placeholder="İyi Gelen"
+                          className={`min-w-0 flex-1 px-3 py-1.5 text-xs border-2 border-rose-300 rounded-xl font-black text-slate-900 ${getFieldHighlightClass("heading_line2")}`}
+                        />
+                        {renderColorPicker("line2", "2. satır vurgulu başlık")}
+                      </div>
                     </div>
 
                     <div>
                       <span className="block text-[10px] font-bold text-slate-400 mb-1 uppercase">
                         3. Satır (Bitiş)
                       </span>
-                      <input
-                        id="field-heading_line3"
-                        type="text"
-                        value={formData.heading_line3 || ""}
-                        onChange={(e) => setFormData({ ...formData, heading_line3: e.target.value })}
-                        placeholder="Dokunuşlar"
-                        className={`w-full px-3 py-1.5 text-xs border rounded-xl font-semibold ${getFieldHighlightClass("heading_line3")}`}
-                      />
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          id="field-heading_line3"
+                          type="text"
+                          value={formData.heading_line3 || ""}
+                          onChange={(e) => setFormData({ ...formData, heading_line3: e.target.value })}
+                          placeholder="Dokunuşlar"
+                          className={`min-w-0 flex-1 px-3 py-1.5 text-xs border rounded-xl font-semibold ${getFieldHighlightClass("heading_line3")}`}
+                        />
+                        {renderColorPicker("line3", "3. satır başlık")}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -911,14 +985,17 @@ export default function SlidersAdminPage() {
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     Açıklama Metni (Alt Başlık)
                   </label>
-                  <textarea
-                    id="field-subheading"
-                    rows={2}
-                    value={formData.subheading || ""}
-                    onChange={(e) => setFormData({ ...formData, subheading: e.target.value })}
-                    placeholder="Dekorasyon, sofra ve ev tekstili için ilham veren kategorileri keşfedin."
-                    className={`w-full px-3 py-2 text-xs border rounded-xl font-medium leading-relaxed ${getFieldHighlightClass("subheading")}`}
-                  />
+                  <div className="flex items-start gap-2">
+                    <textarea
+                      id="field-subheading"
+                      rows={2}
+                      value={formData.subheading || ""}
+                      onChange={(e) => setFormData({ ...formData, subheading: e.target.value })}
+                      placeholder="Dekorasyon, sofra ve ev tekstili için ilham veren kategorileri keşfedin."
+                      className={`flex-1 px-3 py-2 text-xs border rounded-xl font-medium leading-relaxed ${getFieldHighlightClass("subheading")}`}
+                    />
+                    {renderColorPicker("subheading", "Açıklama metni")}
+                  </div>
                 </div>
               </div>
             )}
@@ -1218,28 +1295,34 @@ export default function SlidersAdminPage() {
                       <label className="block text-xs font-bold text-slate-700 mb-1">
                         Ürün / Koleksiyon Başlığı
                       </label>
-                      <input
-                        id="field-product_title"
-                        type="text"
-                        value={formData.product_title || ""}
-                        onChange={(e) => setFormData({ ...formData, product_title: e.target.value })}
-                        placeholder="Örn: Ağaç Dalı Vazo Serisi"
-                        className={`w-full px-3 py-1.5 text-xs border rounded-xl font-bold ${getFieldHighlightClass("product_title")}`}
-                      />
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          id="field-product_title"
+                          type="text"
+                          value={formData.product_title || ""}
+                          onChange={(e) => setFormData({ ...formData, product_title: e.target.value })}
+                          placeholder="Örn: Ağaç Dalı Vazo Serisi"
+                          className={`min-w-0 flex-1 px-3 py-1.5 text-xs border rounded-xl font-bold ${getFieldHighlightClass("product_title")}`}
+                        />
+                        {renderColorPicker("product_title", "Ürün başlığı")}
+                      </div>
                     </div>
 
                     <div>
                       <label className="block text-xs font-bold text-slate-700 mb-1">
                         Alt Detay / Vurgu Metni
                       </label>
-                      <input
-                        id="field-product_detail"
-                        type="text"
-                        value={formData.product_detail || ""}
-                        onChange={(e) => setFormData({ ...formData, product_detail: e.target.value })}
-                        placeholder="Örn: İki boy, birbiriyle uyumlu bir sunum."
-                        className={`w-full px-3 py-1.5 text-xs border rounded-xl font-medium ${getFieldHighlightClass("product_detail")}`}
-                      />
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          id="field-product_detail"
+                          type="text"
+                          value={formData.product_detail || ""}
+                          onChange={(e) => setFormData({ ...formData, product_detail: e.target.value })}
+                          placeholder="Örn: İki boy, birbiriyle uyumlu bir sunum."
+                          className={`min-w-0 flex-1 px-3 py-1.5 text-xs border rounded-xl font-medium ${getFieldHighlightClass("product_detail")}`}
+                        />
+                        {renderColorPicker("product_detail", "Alt detay metni")}
+                      </div>
                     </div>
                   </div>
 

@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, Pause, Play } from "@lib/icons"
 import useFadeSlider from "../use-fade-slider"
 import { RotateCcw } from "lucide-react"
 import HeroSnowfall from "../hero-snowfall"
+import type { SliderTextColors } from "@lib/content/slider-schema"
 import styles from "./stage.module.css"
 
 export type SlideItem = {
@@ -25,6 +26,7 @@ export type SlideItem = {
   product_detail?: string
   product_url?: string
   theme?: "warm" | "gold" | "butterfly" | string
+  text_colors?: SliderTextColors | null
 }
 
 const DEFAULT_SCENES: SlideItem[] = [
@@ -155,6 +157,11 @@ export default function ProductStageSlider({
       ? currentSlide.theme
       : fallback?.theme || "warm"
 
+  const textColors: SliderTextColors =
+    currentSlide.text_colors && typeof currentSlide.text_colors === "object"
+      ? currentSlide.text_colors
+      : {}
+
   return (
     <section
       className={styles.hero}
@@ -225,7 +232,10 @@ export default function ProductStageSlider({
               className={styles.badge}
               onClick={onFieldClick ? (e) => { e.stopPropagation(); onFieldClick("badge_text") } : undefined}
               title={onFieldClick ? "Rozet metnini düzenlemek için tıkla ✎" : undefined}
-              style={!rawBadge && isPreview ? { opacity: 0.65, borderStyle: "dashed" } : undefined}
+              style={{
+                ...(!rawBadge && isPreview ? { opacity: 0.65, borderStyle: "dashed" } : {}),
+                ...(textColors.badge ? { color: textColors.badge } : {}),
+              }}
             >
               {badge}
             </span>
@@ -233,6 +243,12 @@ export default function ProductStageSlider({
           <h2 className={styles.heading} aria-label={title.join(" ")}>
             {title.map((line, lineIndex) => {
               const fieldKey = lineIndex === 0 ? "heading_line1" : lineIndex === 1 ? "heading_line2" : "heading_line3"
+              const lineColor =
+                lineIndex === 0
+                  ? textColors.line1
+                  : lineIndex === 1
+                    ? textColors.line2
+                    : textColors.line3
               return (
                 <span
                   key={lineIndex}
@@ -241,7 +257,13 @@ export default function ProductStageSlider({
                   className={
                     styles.titleLine + (lineIndex === 1 ? " " + styles.highlight : "")
                   }
-                  style={isHeadingBlank && isPreview ? { opacity: 0.5, fontStyle: "italic" } : undefined}
+                  data-custom-color={lineIndex === 1 && lineColor ? "true" : undefined}
+                  style={
+                    {
+                      ...(isHeadingBlank && isPreview ? { opacity: 0.5, fontStyle: "italic" } : {}),
+                      ...(lineColor ? { color: lineColor, "--custom-accent": lineColor } : {}),
+                    } as CSSProperties
+                  }
                   aria-hidden="true"
                 >
                   {line.split(/\s+/).map((word, wordIndex) => (
@@ -268,7 +290,10 @@ export default function ProductStageSlider({
               className={styles.description}
               onClick={onFieldClick ? (e) => { e.stopPropagation(); onFieldClick("subheading") } : undefined}
               title={onFieldClick ? "Açıklama metnini düzenlemek için tıkla ✎" : undefined}
-              style={!rawDescription && isPreview ? { opacity: 0.5, fontStyle: "italic", cursor: "pointer" } : undefined}
+              style={{
+                ...(!rawDescription && isPreview ? { opacity: 0.5, fontStyle: "italic", cursor: "pointer" } : {}),
+                ...(textColors.subheading ? { color: textColors.subheading } : {}),
+              }}
             >
               {description}
             </p>
@@ -318,21 +343,40 @@ export default function ProductStageSlider({
                 onClick={(e) => { e.stopPropagation(); onFieldClick("product_title") }}
                 className={styles.productLink}
                 title="Öne çıkan ürün kartını düzenlemek için tıkla ✎"
-                style={!rawProductTitle && isPreview ? { opacity: 0.55, borderStyle: "dashed" } : undefined}
+                style={{
+                  ...(!rawProductTitle && isPreview ? { opacity: 0.55, borderStyle: "dashed" } : {}),
+                  ...(textColors.product_title ? { color: textColors.product_title } : {}),
+                }}
               >
-                <span className={styles.productRule} aria-hidden="true" />
+                <span
+                  className={styles.productRule}
+                  aria-hidden="true"
+                  style={textColors.product_title ? { background: textColors.product_title } : undefined}
+                />
                 <span>
-                  <strong>{productTitle}</strong>
-                  {productDetail && <small>{productDetail}</small>}
+                  <strong style={textColors.product_title ? { color: textColors.product_title } : undefined}>{productTitle}</strong>
+                  {productDetail && (
+                    <small style={textColors.product_detail ? { color: textColors.product_detail } : undefined}>{productDetail}</small>
+                  )}
                 </span>
                 <ArrowRight size={18} aria-hidden="true" />
               </div>
             ) : (
-              <LocalizedClientLink href={productHref} className={styles.productLink}>
-                <span className={styles.productRule} aria-hidden="true" />
+              <LocalizedClientLink
+                href={productHref}
+                className={styles.productLink}
+                style={textColors.product_title ? { color: textColors.product_title } : undefined}
+              >
+                <span
+                  className={styles.productRule}
+                  aria-hidden="true"
+                  style={textColors.product_title ? { background: textColors.product_title } : undefined}
+                />
                 <span>
-                  <strong>{productTitle}</strong>
-                  {productDetail && <small>{productDetail}</small>}
+                  <strong style={textColors.product_title ? { color: textColors.product_title } : undefined}>{productTitle}</strong>
+                  {productDetail && (
+                    <small style={textColors.product_detail ? { color: textColors.product_detail } : undefined}>{productDetail}</small>
+                  )}
                 </span>
                 <ArrowRight size={18} aria-hidden="true" />
               </LocalizedClientLink>

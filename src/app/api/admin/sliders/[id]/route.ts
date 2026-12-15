@@ -1,4 +1,4 @@
-import { ensureSliderSchema } from "@lib/content/slider-schema"
+import { ensureSliderSchema, sanitizeSliderTextColors } from "@lib/content/slider-schema"
 import { NextRequest, NextResponse } from "next/server"
 import { getAdminSession } from "@lib/admin/auth"
 import { query } from "@lib/admin/db"
@@ -44,7 +44,10 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       product_detail,
       product_url,
       theme,
+      text_colors,
     } = body
+
+    const cleanTextColors = sanitizeSliderTextColors(text_colors)
 
     const persistedImageUrl = await persistInlineImageUrl(
       image_url,
@@ -64,7 +67,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
         badge_color=$7, bg_color=$8, button_text=$9, button_link=$10, button_color=$11, 
         button2_text=$12, button2_link=$13, button2_color=$14, text_color=$15, 
         features=$16, right_features=$17, top_bar_features=$18, top_bar_color=$19, is_active=$20, order_index=$21, updated_at=NOW(), image_reveal_end=$23, image_reveal_enabled=COALESCE($24, image_reveal_enabled, TRUE), image_reveal_settings=COALESCE($25::jsonb, image_reveal_settings),
-        product_title=$26, product_detail=$27, product_url=$28, theme=$29
+        product_title=$26, product_detail=$27, product_url=$28, theme=$29, text_colors=$30::jsonb
        WHERE id=$22 RETURNING *`,
       [
         title || heading || "İsimsiz Slider",
@@ -96,6 +99,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
         product_detail || null,
         product_url || null,
         theme || "warm",
+        cleanTextColors ? JSON.stringify(cleanTextColors) : null,
       ]
     )
 
