@@ -20,6 +20,8 @@ type Flake = {
   depth: number // 0: distant, 1: mid crystal/flake, 2: near fluffy lapa-lapa crystal, 3: soft bokeh
   z: number
   spriteIndex: number
+  spawnAt: number // seconds after page load when this flake joins the snowfall (progressive intensification)
+  active: boolean
 }
 
 // Pre-render realistic dendritic 6-point ice crystals, fluffy lapa-lapa snow clusters,
@@ -266,13 +268,17 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
     resize()
 
     const isMobile = width < 768
-    // Rich snowfall that gradually turns fluffier ("lapa lapa") over time
-    const distantCount = isMobile ? 140 : 340
-    const midCount = isMobile ? 135 : 330
-    const nearCount = isMobile ? 50 : 125
-    const bokehCount = isMobile ? 12 : 30
+    // Starts calm (~35% active at t=0), then steadily intensifies over ~45s to full dense winter snowfall
+    const distantCount = isMobile ? 160 : 400
+    const midCount = isMobile ? 150 : 370
+    const nearCount = isMobile ? 55 : 145
+    const bokehCount = isMobile ? 15 : 35
 
-    const makeFlake = (depth: number, randomY: boolean): Flake => {
+    const makeFlake = (depth: number, indexRatio: number): Flake => {
+      // First 35% are already falling immediately; remaining 65% gradually join between 3s and 45s
+      const initial = indexRatio < 0.35
+      const spawnAt = initial ? 0 : 3 + ((indexRatio - 0.35) / 0.65) * 42
+
       const z =
         depth === 0
           ? 0.45 + Math.random() * 0.3
@@ -284,11 +290,11 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
 
       const baseSize =
         depth === 0
-          ? 3.0 + Math.random() * 2.2 // 3.0..5.2px
+          ? 2.8 + Math.random() * 2.2 // 2.8..5.0px
           : depth === 1
-            ? 7.5 + Math.random() * 6.5 // 7.5..14px crisp crystals & soft flakes
+            ? 6.5 + Math.random() * 6.5 // 6.5..13px
             : depth === 2
-              ? 13.5 + Math.random() * 9.5 // 13.5..23px detailed crystals & lapa-lapa puffs
+              ? 12.5 + Math.random() * 9.5 // 12.5..22px
               : isMobile
                 ? 24 + Math.random() * 18
                 : 28 + Math.random() * 28 // 28..56px bokeh
@@ -300,8 +306,8 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
           : depth === 1
             ? 40 + Math.random() * 26
             : depth === 2
-              ? 66 + Math.random() * 34
-              : 88 + Math.random() * 38
+              ? 64 + Math.random() * 34
+              : 86 + Math.random() * 38
 
       const alpha =
         depth === 0
@@ -312,19 +318,19 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
               ? 0.76 + Math.random() * 0.24
               : 0.24 + Math.random() * 0.22
 
-      // Mix of detailed 6-branch crystals (0,1,2) and soft fluffy lapa-lapa puffs (3,4)
+      // Natural balance: organic fluffy snow puffs + detailed 6-branch crystals
       const spriteIndex =
         depth === 0
           ? 6
           : depth === 3
             ? 5
-            : Math.random() < 0.62
+            : Math.random() < 0.45
               ? Math.floor(Math.random() * 3) // detailed ice crystal
-              : 3 + Math.floor(Math.random() * 2) // fluffy lapa-lapa puff
+              : 3 + Math.floor(Math.random() * 2) // fluffy lapa-lapa snow puff
 
       return {
         x: Math.random() * width,
-        y: randomY ? Math.random() * height : -baseSize - Math.random() * 60,
+        y: initial ? Math.random() * height : -baseSize - Math.random() * 40,
         vx: 0,
         vy: baseVy,
         baseVy,
@@ -340,14 +346,16 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
         depth,
         z,
         spriteIndex,
+        spawnAt,
+        active: initial,
       }
     }
 
     const flakes: Flake[] = [
-      ...Array.from({ length: distantCount }, () => makeFlake(0, true)),
-      ...Array.from({ length: midCount }, () => makeFlake(1, true)),
-      ...Array.from({ length: nearCount }, () => makeFlake(2, true)),
-      ...Array.from({ length: bokehCount }, () => makeFlake(3, true)),
+      ...Array.from({ length: distantCount }, (_, i) => makeFlake(0, i / distantCount)),
+      ...Array.from({ length: midCount }, (_, i) => makeFlake(1, i / midCount)),
+      ...Array.from({ length: nearCount }, (_, i) => makeFlake(2, i / nearCount)),
+      ...Array.from({ length: bokehCount }, (_, i) => makeFlake(3, i / bokehCount)),
     ]
 
     const pointer = {
@@ -431,11 +439,11 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
         pointer.spin *= Math.pow(0.18, dt)
       }
 
-      // Progressive "lapa lapa" evolution over 70 seconds:
-      // snow starts refined and gradually becomes larger, fluffier, and gentler as time passes
-      const lapaProgress = Math.min(1, elapsed / 70)
-      const lapaSizeBoost = 1 + lapaProgress * 0.42 // up to +42% fluffier flakes
-      const lapaFloatFactor = 1 - lapaProgress * 0.14 // slightly slower, heavier floating drift
+      // Progressive "lapa lapa" intensification over 45 seconds:
+      // starts calm, then both flake count AND flake fluffiness steadily build up
+      const lapaProgress = Math.min(1, elapsed / 45)
+      const lapaSizeBoost = 1 + lapaProgress * 0.45 // up to +45% fluffier flakes
+      const lapaFloatFactor = 1 - lapaProgress * 0.14
 
       // Calm natural winter breeze waves (independent of mouse)
       const ambientBreeze =
@@ -456,6 +464,12 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
 
       for (let i = 0; i < flakes.length; i++) {
         const f = flakes[i]
+        if (!f.active) {
+          if (elapsed < f.spawnAt) continue
+          f.active = true
+          f.x = Math.random() * width
+          f.y = -f.baseSize * 1.5 - Math.random() * 30
+        }
         f.swayPhase += f.swaySpeed * dt
         f.rotation += f.rotSpeed * dt
         f.tumblePhase += f.tumbleSpeed * dt
