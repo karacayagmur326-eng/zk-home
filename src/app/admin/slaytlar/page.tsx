@@ -299,41 +299,46 @@ export default function SlidersAdminPage() {
     e.preventDefault()
     setSaving(true)
 
-    // Construct multi-line heading
-    const headingParts = [
-      formData.heading_line1?.trim(),
-      formData.heading_line2?.trim(),
-      formData.heading_line3?.trim(),
-    ].filter(Boolean)
-    const combinedHeading = headingParts.join("\n")
-
-    const payload = {
-      title: formData.title?.trim() || formData.heading_line1 || "İsimsiz Slayt",
-      badge_text: formData.badge_text?.trim() || null,
-      heading: combinedHeading,
-      subheading: formData.subheading?.trim() || null,
-      description: formData.subheading?.trim() || null,
-      image_url: formData.image_url?.trim() || null,
-      button_text: formData.button_text?.trim() || null,
-      button_link: formData.button_link?.trim() || null,
-      button2_text: formData.button2_text?.trim() || null,
-      button2_link: formData.button2_link?.trim() || null,
-      product_title: formData.product_title?.trim() || null,
-      product_detail: formData.product_detail?.trim() || null,
-      product_url: formData.product_url?.trim() || null,
-      theme: formData.theme || "warm",
-      is_active: formData.is_active !== false,
-      order_index: Number(formData.order_index) || 1,
-      button_color: "#44382f",
-      button2_color: "#ffffff38",
-      text_color: "#332c27",
-      bg_color: formData.theme === "gold" ? "#28221c" : formData.theme === "butterfly" ? "#f1e6d8" : "#f5eadc",
-    }
-
-    const url = selectedId ? `/api/admin/sliders/${selectedId}` : "/api/admin/sliders"
-    const method = selectedId ? "PUT" : "POST"
-
     try {
+      // Construct multi-line heading
+      const headingParts = [
+        formData.heading_line1?.trim(),
+        formData.heading_line2?.trim(),
+        formData.heading_line3?.trim(),
+      ].filter(Boolean)
+      const combinedHeading = headingParts.join("\n")
+
+      const rawImageUrl = Array.isArray(formData.image_url)
+        ? formData.image_url[0]
+        : formData.image_url
+      const safeImageUrl = typeof rawImageUrl === "string" ? rawImageUrl.trim() : ""
+
+      const payload = {
+        title: formData.title?.trim() || formData.heading_line1 || "İsimsiz Slayt",
+        badge_text: formData.badge_text?.trim() || null,
+        heading: combinedHeading,
+        subheading: formData.subheading?.trim() || null,
+        description: formData.subheading?.trim() || null,
+        image_url: safeImageUrl || null,
+        button_text: formData.button_text?.trim() || null,
+        button_link: formData.button_link?.trim() || null,
+        button2_text: formData.button2_text?.trim() || null,
+        button2_link: formData.button2_link?.trim() || null,
+        product_title: formData.product_title?.trim() || null,
+        product_detail: formData.product_detail?.trim() || null,
+        product_url: formData.product_url?.trim() || null,
+        theme: formData.theme || "warm",
+        is_active: formData.is_active !== false,
+        order_index: Number(formData.order_index) || 1,
+        button_color: "#44382f",
+        button2_color: "#ffffff38",
+        text_color: "#332c27",
+        bg_color: formData.theme === "gold" ? "#28221c" : formData.theme === "butterfly" ? "#f1e6d8" : "#f5eadc",
+      }
+
+      const url = selectedId ? `/api/admin/sliders/${selectedId}` : "/api/admin/sliders"
+      const method = selectedId ? "PUT" : "POST"
+
       const res = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
@@ -344,11 +349,11 @@ export default function SlidersAdminPage() {
         showToast(selectedId ? "Slayt başarıyla güncellendi!" : "Yeni slayt başarıyla eklendi!", "success")
         fetchSliders()
       } else {
-        const data = await res.json()
-        showToast("Hata oluştu: " + (data.error || "Bilinmeyen hata"), "error")
+        const data = await res.json().catch(() => ({}))
+        showToast("Hata oluştu: " + (data.error || `HTTP ${res.status}`), "error")
       }
     } catch (err: any) {
-      showToast("Sunucu hatası: " + err.message, "error")
+      showToast("Sunucu hatası: " + (err?.message || "Bilinmeyen hata"), "error")
     } finally {
       setSaving(false)
     }
@@ -1408,8 +1413,13 @@ export default function SlidersAdminPage() {
       <MediaSelectorModal
         isOpen={showMediaModal}
         onClose={() => setShowMediaModal(false)}
-        onSelect={(url) => {
-          setFormData((prev: any) => ({ ...prev, image_url: url }))
+        multi={false}
+        allowIcons={false}
+        onSelect={(urls) => {
+          const selectedUrl = Array.isArray(urls) ? urls[0] || "" : String(urls || "")
+          if (selectedUrl) {
+            setFormData((prev: any) => ({ ...prev, image_url: selectedUrl }))
+          }
           setShowMediaModal(false)
         }}
       />
