@@ -8,7 +8,7 @@ type Flake = {
   vx: number
   vy: number
   baseVy: number
-  size: number
+  baseSize: number
   alpha: number
   rotation: number
   rotSpeed: number
@@ -17,16 +17,108 @@ type Flake = {
   swayPhase: number
   swaySpeed: number
   swayAmp: number
-  depth: number // 0: distant, 1: mid, 2: near, 3: lens bokeh
+  depth: number // 0: distant, 1: mid crystal/flake, 2: near fluffy lapa-lapa crystal, 3: soft bokeh
   z: number
   spriteIndex: number
 }
 
-// Pre-render high-contrast luminous snow sprites that look natural and unmistakably visible
-// across both dark/photo hero areas and light cream/white storefront sections.
+// Pre-render realistic dendritic 6-point ice crystals, fluffy lapa-lapa snow clusters,
+// organic flecks, and soft bokeh once for smooth 60fps rendering.
 function createRealisticSnowSprites(): HTMLCanvasElement[] {
   const sprites: HTMLCanvasElement[] = []
 
+  // Helper to draw crisp dendritic 6-branch ice crystals with subtle cool contrast halo
+  const drawDendriticCrystal = (
+    variant: 0 | 1 | 2
+  ): HTMLCanvasElement => {
+    const c = document.createElement("canvas")
+    c.width = 64
+    c.height = 64
+    const ctx = c.getContext("2d")
+    if (!ctx) return c
+
+    const cx = 32
+    const cy = 32
+    const arm = variant === 0 ? 23 : variant === 1 ? 21 : 20
+
+    const renderPass = (stroke: string, fill: string, widthScale: number, blurPx: number) => {
+      ctx.save()
+      ctx.translate(cx, cy)
+      ctx.strokeStyle = stroke
+      ctx.fillStyle = fill
+      ctx.lineCap = "round"
+      ctx.lineJoin = "round"
+      if (blurPx > 0) ctx.filter = `blur(${blurPx}px)`
+
+      // Delicate central hexagon plate
+      ctx.beginPath()
+      const hexR = variant === 2 ? 6.2 : 4.2
+      for (let i = 0; i < 6; i++) {
+        const ang = (i * Math.PI) / 3
+        const hx = Math.cos(ang) * hexR
+        const hy = Math.sin(ang) * hexR
+        if (i === 0) ctx.moveTo(hx, hy)
+        else ctx.lineTo(hx, hy)
+      }
+      ctx.closePath()
+      ctx.fill()
+
+      for (let a = 0; a < 6; a++) {
+        ctx.save()
+        ctx.rotate((a * Math.PI) / 3)
+        ctx.lineWidth = (variant === 2 ? 2.4 : 1.75) * widthScale
+
+        // Main branch
+        ctx.beginPath()
+        ctx.moveTo(0, 0)
+        ctx.lineTo(0, -arm)
+
+        // Inner side branches
+        ctx.moveTo(0, -arm * 0.42)
+        ctx.lineTo(-arm * 0.3, -arm * 0.64)
+        ctx.moveTo(0, -arm * 0.42)
+        ctx.lineTo(arm * 0.3, -arm * 0.64)
+
+        // Outer side branches
+        ctx.moveTo(0, -arm * 0.72)
+        ctx.lineTo(-arm * 0.22, -arm * 0.9)
+        ctx.moveTo(0, -arm * 0.72)
+        ctx.lineTo(arm * 0.22, -arm * 0.9)
+
+        // Extra lacy micro-twigs on variant 0
+        if (variant === 0) {
+          ctx.moveTo(-arm * 0.16, -arm * 0.54)
+          ctx.lineTo(-arm * 0.28, -arm * 0.5)
+          ctx.moveTo(arm * 0.16, -arm * 0.54)
+          ctx.lineTo(arm * 0.28, -arm * 0.5)
+        }
+        ctx.stroke()
+
+        // Fluffy snow-puff tips on variant 2 (lapa-lapa cluster crystal)
+        if (variant === 2) {
+          ctx.beginPath()
+          ctx.arc(0, -arm * 0.88, 2.3 * widthScale, 0, Math.PI * 2)
+          ctx.fill()
+        }
+
+        ctx.restore()
+      }
+      ctx.restore()
+    }
+
+    // Soft cool-blue rim so crystals stay vivid over cream/white backgrounds
+    renderPass("rgba(84, 114, 148, 0.44)", "rgba(84, 114, 148, 0.36)", 1.9, 2.0)
+    // Pure crystalline white body
+    renderPass("rgba(255, 255, 255, 0.98)", "rgba(255, 255, 255, 0.95)", 1.0, 0.25)
+    return c
+  }
+
+  // 0, 1, 2: Three distinct realistic 6-branch crystalline snowflake sprites
+  sprites.push(drawDendriticCrystal(0))
+  sprites.push(drawDendriticCrystal(1))
+  sprites.push(drawDendriticCrystal(2))
+
+  // 3..4: Soft fluffy lapa-lapa organic snow puffs (clustered snow clods)
   const organicSilhouettes = [
     [
       [0.04, -0.95], [0.58, -0.68], [0.92, -0.14], [0.72, 0.56],
@@ -36,13 +128,8 @@ function createRealisticSnowSprites(): HTMLCanvasElement[] {
       [-0.08, -0.94], [0.66, -0.52], [0.94, 0.16], [0.46, 0.84],
       [-0.32, 0.9], [-0.88, 0.34], [-0.82, -0.42], [-0.36, -0.78],
     ],
-    [
-      [0.16, -0.92], [0.84, -0.28], [0.76, 0.52], [0.06, 0.94],
-      [-0.64, 0.68], [-0.92, -0.08], [-0.52, -0.74],
-    ],
   ]
 
-  // 0..2: Organic snow flakes for mid & near layers
   for (const pts of organicSilhouettes) {
     const c = document.createElement("canvas")
     c.width = 56
@@ -53,7 +140,6 @@ function createRealisticSnowSprites(): HTMLCanvasElement[] {
       const cy = 28
       const r = 17
 
-      // Crisp cool-blue contrast shadow so snow never disappears on light cream/white
       ctx.save()
       ctx.beginPath()
       pts.forEach(([px, py], i) => {
@@ -63,12 +149,11 @@ function createRealisticSnowSprites(): HTMLCanvasElement[] {
         else ctx.lineTo(x, y)
       })
       ctx.closePath()
-      ctx.fillStyle = "rgba(86, 114, 148, 0.44)"
-      ctx.filter = "blur(2.4px)"
+      ctx.fillStyle = "rgba(88, 116, 150, 0.38)"
+      ctx.filter = "blur(2.5px)"
       ctx.fill()
       ctx.restore()
 
-      // Bright snow-white organic body
       ctx.save()
       ctx.beginPath()
       pts.forEach(([px, py], i) => {
@@ -80,64 +165,61 @@ function createRealisticSnowSprites(): HTMLCanvasElement[] {
       ctx.closePath()
       const grad = ctx.createRadialGradient(cx - 2, cy - 2, 1.5, cx, cy, r + 2)
       grad.addColorStop(0, "rgba(255, 255, 255, 1)")
-      grad.addColorStop(0.68, "rgba(252, 254, 255, 0.96)")
-      grad.addColorStop(1, "rgba(240, 247, 255, 0.15)")
+      grad.addColorStop(0.66, "rgba(252, 254, 255, 0.95)")
+      grad.addColorStop(1, "rgba(240, 247, 255, 0.12)")
       ctx.fillStyle = grad
-      ctx.filter = "blur(1.1px)"
+      ctx.filter = "blur(1.4px)"
       ctx.fill()
       ctx.restore()
     }
     sprites.push(c)
   }
 
-  // 3..4: Cinematic foreground bokeh snow flakes (soft out-of-focus depth)
-  for (let b = 0; b < 2; b++) {
-    const c = document.createElement("canvas")
-    c.width = 128
-    c.height = 128
-    const ctx = c.getContext("2d")
-    if (ctx) {
-      const cx = 64
-      const cy = 64
-      const pts = organicSilhouettes[b]
-      const r = 38
+  // 5: Foreground soft depth-of-field bokeh snow flake
+  const bokeh = document.createElement("canvas")
+  bokeh.width = 128
+  bokeh.height = 128
+  const bctx = bokeh.getContext("2d")
+  if (bctx) {
+    const cx = 64
+    const cy = 64
+    const pts = organicSilhouettes[1]
+    const r = 38
+    bctx.save()
+    bctx.beginPath()
+    pts.forEach(([px, py], i) => {
+      const x = cx + px * (r + 2.5)
+      const y = cy + py * (r + 2.5)
+      if (i === 0) bctx.moveTo(x, y)
+      else bctx.lineTo(x, y)
+    })
+    bctx.closePath()
+    bctx.fillStyle = "rgba(96, 124, 156, 0.24)"
+    bctx.filter = "blur(7px)"
+    bctx.fill()
+    bctx.restore()
 
-      ctx.save()
-      ctx.beginPath()
-      pts.forEach(([px, py], i) => {
-        const x = cx + px * (r + 2.5)
-        const y = cy + py * (r + 2.5)
-        if (i === 0) ctx.moveTo(x, y)
-        else ctx.lineTo(x, y)
-      })
-      ctx.closePath()
-      ctx.fillStyle = "rgba(96, 124, 156, 0.28)"
-      ctx.filter = "blur(7px)"
-      ctx.fill()
-      ctx.restore()
-
-      ctx.save()
-      ctx.beginPath()
-      pts.forEach(([px, py], i) => {
-        const x = cx + px * r
-        const y = cy + py * r
-        if (i === 0) ctx.moveTo(x, y)
-        else ctx.lineTo(x, y)
-      })
-      ctx.closePath()
-      const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, r + 8)
-      grad.addColorStop(0, "rgba(255, 255, 255, 0.95)")
-      grad.addColorStop(0.6, "rgba(248, 252, 255, 0.65)")
-      grad.addColorStop(1, "rgba(255, 255, 255, 0)")
-      ctx.fillStyle = grad
-      ctx.filter = "blur(6px)"
-      ctx.fill()
-      ctx.restore()
-    }
-    sprites.push(c)
+    bctx.save()
+    bctx.beginPath()
+    pts.forEach(([px, py], i) => {
+      const x = cx + px * r
+      const y = cy + py * r
+      if (i === 0) bctx.moveTo(x, y)
+      else bctx.lineTo(x, y)
+    })
+    bctx.closePath()
+    const grad = bctx.createRadialGradient(cx, cy, 4, cx, cy, r + 8)
+    grad.addColorStop(0, "rgba(255, 255, 255, 0.94)")
+    grad.addColorStop(0.6, "rgba(248, 252, 255, 0.62)")
+    grad.addColorStop(1, "rgba(255, 255, 255, 0)")
+    bctx.fillStyle = grad
+    bctx.filter = "blur(6.5px)"
+    bctx.fill()
+    bctx.restore()
   }
+  sprites.push(bokeh)
 
-  // 5: Distant crisp snow grain (clearly visible even on cream/white walls)
+  // 6: Distant crisp snow grain
   const speck = document.createElement("canvas")
   speck.width = 20
   speck.height = 20
@@ -145,8 +227,8 @@ function createRealisticSnowSprites(): HTMLCanvasElement[] {
   if (sctx) {
     const grad = sctx.createRadialGradient(10, 10, 0.6, 10, 10, 8.5)
     grad.addColorStop(0, "rgba(255, 255, 255, 1)")
-    grad.addColorStop(0.48, "rgba(252, 254, 255, 0.95)")
-    grad.addColorStop(0.76, "rgba(86, 114, 148, 0.48)")
+    grad.addColorStop(0.48, "rgba(252, 254, 255, 0.94)")
+    grad.addColorStop(0.76, "rgba(86, 114, 148, 0.44)")
     grad.addColorStop(1, "rgba(255, 255, 255, 0)")
     sctx.fillStyle = grad
     sctx.fillRect(0, 0, 20, 20)
@@ -184,10 +266,10 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
     resize()
 
     const isMobile = width < 768
-    // Rich, calm, realistic snowfall density across all 4 depth layers
-    const distantCount = isMobile ? 150 : 360
-    const midCount = isMobile ? 130 : 320
-    const nearCount = isMobile ? 45 : 110
+    // Rich snowfall that gradually turns fluffier ("lapa lapa") over time
+    const distantCount = isMobile ? 140 : 340
+    const midCount = isMobile ? 135 : 330
+    const nearCount = isMobile ? 50 : 125
     const bokehCount = isMobile ? 12 : 30
 
     const makeFlake = (depth: number, randomY: boolean): Flake => {
@@ -200,58 +282,61 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
               ? 1.25 + Math.random() * 0.4
               : 1.65 + Math.random() * 0.4
 
-      const size =
+      const baseSize =
         depth === 0
           ? 3.0 + Math.random() * 2.2 // 3.0..5.2px
           : depth === 1
-            ? 5.6 + Math.random() * 4.8 // 5.6..10.4px
+            ? 7.5 + Math.random() * 6.5 // 7.5..14px crisp crystals & soft flakes
             : depth === 2
-              ? 11.2 + Math.random() * 7.2 // 11.2..18.4px
+              ? 13.5 + Math.random() * 9.5 // 13.5..23px detailed crystals & lapa-lapa puffs
               : isMobile
-                ? 22 + Math.random() * 18
-                : 26 + Math.random() * 28 // 26..54px soft bokeh
+                ? 24 + Math.random() * 18
+                : 28 + Math.random() * 28 // 28..56px bokeh
 
       // Calm, unhurried, realistic winter snowfall speeds
       const baseVy =
         depth === 0
           ? 24 + Math.random() * 18
           : depth === 1
-            ? 42 + Math.random() * 26
+            ? 40 + Math.random() * 26
             : depth === 2
-              ? 70 + Math.random() * 35
-              : 94 + Math.random() * 40
+              ? 66 + Math.random() * 34
+              : 88 + Math.random() * 38
 
       const alpha =
         depth === 0
           ? 0.72 + Math.random() * 0.26
           : depth === 1
-            ? 0.76 + Math.random() * 0.24
+            ? 0.78 + Math.random() * 0.22
             : depth === 2
-              ? 0.68 + Math.random() * 0.26
-              : 0.26 + Math.random() * 0.24
+              ? 0.76 + Math.random() * 0.24
+              : 0.24 + Math.random() * 0.22
 
+      // Mix of detailed 6-branch crystals (0,1,2) and soft fluffy lapa-lapa puffs (3,4)
       const spriteIndex =
         depth === 0
-          ? 5
+          ? 6
           : depth === 3
-            ? 3 + Math.floor(Math.random() * 2)
-            : Math.floor(Math.random() * 3)
+            ? 5
+            : Math.random() < 0.62
+              ? Math.floor(Math.random() * 3) // detailed ice crystal
+              : 3 + Math.floor(Math.random() * 2) // fluffy lapa-lapa puff
 
       return {
         x: Math.random() * width,
-        y: randomY ? Math.random() * height : -size - Math.random() * 60,
+        y: randomY ? Math.random() * height : -baseSize - Math.random() * 60,
         vx: 0,
         vy: baseVy,
         baseVy,
-        size,
+        baseSize,
         alpha,
         rotation: Math.random() * Math.PI * 2,
-        rotSpeed: (Math.random() - 0.5) * (depth === 3 ? 0.4 : 1.4),
+        rotSpeed: (Math.random() - 0.5) * (depth === 3 ? 0.35 : 1.15),
         tumblePhase: Math.random() * Math.PI * 2,
-        tumbleSpeed: 1.2 + Math.random() * 2.0,
+        tumbleSpeed: 1.0 + Math.random() * 1.6,
         swayPhase: Math.random() * Math.PI * 2,
-        swaySpeed: 0.55 + Math.random() * 0.9,
-        swayAmp: depth === 0 ? 10 + Math.random() * 12 : 20 + Math.random() * 24,
+        swaySpeed: 0.5 + Math.random() * 0.85,
+        swayAmp: depth === 0 ? 10 + Math.random() * 12 : 18 + Math.random() * 22,
         depth,
         z,
         spriteIndex,
@@ -268,41 +353,41 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
     const pointer = {
       x: -9999,
       y: -9999,
-      prevX: -9999,
-      prevY: -9999,
       vx: 0,
       vy: 0,
       prevVx: 0,
       prevVy: 0,
-      spin: 0, // localized rotational vortex energy (-1..+1, CW vs CCW)
+      spin: 0, // rotational vortex energy (-2.5..+2.5)
       active: false,
       lastMove: 0,
     }
 
     const onPointerMove = (e: PointerEvent) => {
       const now = performance.now()
-      const dtMove = Math.max(0.008, Math.min(0.08, (now - pointer.lastMove) / 1000))
+      const dtMove = Math.max(0.006, Math.min(0.075, (now - pointer.lastMove) / 1000))
       if (pointer.active && now - pointer.lastMove < 140) {
-        const rawVx = Math.max(-1400, Math.min(1400, (e.clientX - pointer.x) / dtMove))
-        const rawVy = Math.max(-1100, Math.min(1100, (e.clientY - pointer.y) / dtMove))
+        // High velocity ceiling so hard/fast mouse flicks create genuinely powerful local wind gusts
+        const rawVx = Math.max(-2800, Math.min(2800, (e.clientX - pointer.x) / dtMove))
+        const rawVy = Math.max(-2400, Math.min(2400, (e.clientY - pointer.y) / dtMove))
         pointer.prevVx = pointer.vx
         pointer.prevVy = pointer.vy
-        pointer.vx = pointer.vx * 0.35 + rawVx * 0.65
-        pointer.vy = pointer.vy * 0.35 + rawVy * 0.65
+        pointer.vx = pointer.vx * 0.25 + rawVx * 0.75
+        pointer.vy = pointer.vy * 0.25 + rawVy * 0.75
 
-        // Detect circular mouse motion (2D cross product of velocity turning direction)
+        // Detect circular mouse motion (CW vs CCW) scaled by movement intensity
         const cross = pointer.prevVx * pointer.vy - pointer.prevVy * pointer.vx
-        const speedProd = Math.hypot(pointer.prevVx, pointer.prevVy) * Math.hypot(pointer.vx, pointer.vy)
-        if (speedProd > 8000) {
+        const prevSpd = Math.hypot(pointer.prevVx, pointer.prevVy)
+        const currSpd = Math.hypot(pointer.vx, pointer.vy)
+        const speedProd = prevSpd * currSpd
+        if (speedProd > 6000) {
           const turn = Math.max(-1, Math.min(1, cross / speedProd))
-          pointer.spin = Math.max(-1.6, Math.min(1.6, pointer.spin * 0.72 + turn * 0.95))
+          const intensity = Math.min(2.2, currSpd / 550)
+          pointer.spin = Math.max(-2.6, Math.min(2.6, pointer.spin * 0.7 + turn * 1.15 * intensity))
         }
       } else {
         pointer.vx = 0
         pointer.vy = 0
       }
-      pointer.prevX = pointer.x
-      pointer.prevY = pointer.y
       pointer.x = e.clientX
       pointer.y = e.clientY
       pointer.active = true
@@ -340,13 +425,19 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
       elapsed += dt
 
       const idleMs = now - pointer.lastMove
-      if (idleMs > 50) {
-        pointer.vx *= Math.pow(0.05, dt)
-        pointer.vy *= Math.pow(0.05, dt)
-        pointer.spin *= Math.pow(0.16, dt)
+      if (idleMs > 45) {
+        pointer.vx *= Math.pow(0.04, dt)
+        pointer.vy *= Math.pow(0.04, dt)
+        pointer.spin *= Math.pow(0.18, dt)
       }
 
-      // Calm, gentle natural winter breeze (never globally controlled by mouse)
+      // Progressive "lapa lapa" evolution over 70 seconds:
+      // snow starts refined and gradually becomes larger, fluffier, and gentler as time passes
+      const lapaProgress = Math.min(1, elapsed / 70)
+      const lapaSizeBoost = 1 + lapaProgress * 0.42 // up to +42% fluffier flakes
+      const lapaFloatFactor = 1 - lapaProgress * 0.14 // slightly slower, heavier floating drift
+
+      // Calm natural winter breeze waves (independent of mouse)
       const ambientBreeze =
         -8 +
         Math.sin(elapsed * 0.2) * 10 +
@@ -354,10 +445,13 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
 
       ctx.clearRect(0, 0, width, height)
 
-      // Localized cursor wind & rotational vortex radius
-      const windRadius = 230
-      const windRadiusSq = windRadius * windRadius
+      // Dynamic localized cursor radius & nonlinear force scaling:
+      // gentle mouse = soft bend; hard/fast flick = strong wind blast & wide swirl!
       const pointerSpeed = Math.hypot(pointer.vx, pointer.vy)
+      const speedNorm = Math.min(2.6, pointerSpeed / 520)
+      const forceBoost = Math.pow(Math.max(0.25, speedNorm), 1.45)
+      const windRadius = 215 + Math.min(115, pointerSpeed * 0.055)
+      const windRadiusSq = windRadius * windRadius
       const hasVortex = Math.abs(pointer.spin) > 0.08
 
       for (let i = 0; i < flakes.length; i++) {
@@ -366,14 +460,17 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
         f.rotation += f.rotSpeed * dt
         f.tumblePhase += f.tumbleSpeed * dt
 
-        // Calm natural flutter + subtle height air current
-        const heightTurbulence = Math.sin(f.y * 0.006 + elapsed * 0.7 + f.swayPhase * 0.35) * 7
-        const naturalSway = Math.sin(f.swayPhase) * (f.swayAmp * 0.72) + heightTurbulence
-        const desiredVx = ambientBreeze * f.z + naturalSway
-        const desiredVy = f.baseVy + Math.cos(f.swayPhase * 0.65) * 4
+        // Flakes gradually grow fluffier as lapaProgress rises (more noticeable on mid & near crystals)
+        const layerLapa = f.depth === 0 ? 1 + lapaProgress * 0.18 : lapaSizeBoost
+        const currentSize = f.baseSize * layerLapa
 
-        // Localized mouse effect: bends snow along cursor path & spins nearby snow into a vortex when circling
-        if (pointer.active && (idleMs < 380 || hasVortex)) {
+        const heightTurbulence = Math.sin(f.y * 0.006 + elapsed * 0.7 + f.swayPhase * 0.35) * 7
+        const naturalSway = Math.sin(f.swayPhase) * (f.swayAmp * (0.72 + lapaProgress * 0.28)) + heightTurbulence
+        const desiredVx = ambientBreeze * f.z + naturalSway
+        const desiredVy = (f.baseVy * lapaFloatFactor) + Math.cos(f.swayPhase * 0.65) * 4
+
+        // Localized mouse wind & rotational vortex ONLY around the cursor
+        if (pointer.active && (idleMs < 400 || hasVortex)) {
           const dx = f.x - pointer.x
           const dy = f.y - pointer.y
           const distSq = dx * dx + dy * dy
@@ -383,49 +480,49 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
             const falloff = norm * norm
             const nx = dx / dist
             const ny = dy / dist
-            // Tangential unit vector around cursor center
             const tx = -ny
             const ty = nx
 
-            // 1) Local wind wake following cursor sweep
+            // 1) Nonlinear wake blast: soft on slow moves, sharp & strong on fast flicks
             if (pointerSpeed > 15) {
-              f.vx += pointer.vx * falloff * 0.55 * f.z * dt * 6
-              f.vy += pointer.vy * falloff * 0.38 * f.z * dt * 6
+              const wakeMult = (0.52 + forceBoost * 0.55) * falloff * f.z * dt * 6.5
+              f.vx += pointer.vx * wakeMult
+              f.vy += pointer.vy * wakeMult * 0.72
+              // Extra crystal spin when hit by a hard gust
+              f.rotation += (pointer.vx >= 0 ? 1 : -1) * forceBoost * falloff * 5.2 * dt
             }
 
-            // 2) True rotational vortex when user circles/spins the mouse in an area
+            // 2) Rotational vortex when circling the mouse (stronger when spun faster)
             if (hasVortex) {
-              const swirlPower = pointer.spin * 620 * falloff * f.z
-              f.vx += tx * swirlPower * dt * 2.6
-              f.vy += ty * swirlPower * dt * 2.6
-              // Slight inward centripetal pull keeps spinning flakes gracefully orbiting the swirl
-              const pull = Math.abs(pointer.spin) * 110 * falloff * (1 - norm * 0.6) * f.z
-              f.vx -= nx * pull * dt * 2.0
-              f.vy -= ny * pull * dt * 2.0
-              f.rotation += pointer.spin * falloff * 6.5 * dt
+              const swirlPower = pointer.spin * (660 + forceBoost * 340) * falloff * f.z
+              f.vx += tx * swirlPower * dt * 2.8
+              f.vy += ty * swirlPower * dt * 2.8
+              const pull = Math.abs(pointer.spin) * 125 * falloff * (1 - norm * 0.55) * f.z
+              f.vx -= nx * pull * dt * 2.1
+              f.vy -= ny * pull * dt * 2.1
+              f.rotation += pointer.spin * falloff * 8.5 * dt
             } else if (pointerSpeed > 25) {
-              // Subtle local edge-curl on straight mouse sweeps
               const curlDir = pointer.vx >= 0 ? 1 : -1
-              const curlStrength = Math.min(220, pointerSpeed * 0.18) * falloff * f.z
-              f.vx += tx * curlDir * curlStrength * dt * 2.0
-              f.vy += ty * curlDir * curlStrength * dt * 1.4
+              const curlStrength = Math.min(420, pointerSpeed * 0.24 * forceBoost) * falloff * f.z
+              f.vx += tx * curlDir * curlStrength * dt * 2.2
+              f.vy += ty * curlDir * curlStrength * dt * 1.5
             }
 
-            // 3) Gentle parting right under cursor tip
-            const partForce = 95 * falloff * norm * f.z
-            f.vx += nx * partForce * dt * 2.8
-            f.vy += ny * partForce * dt * 1.4
+            // 3) Parting force at cursor tip (scales up on hard strikes)
+            const partForce = (95 + forceBoost * 145) * falloff * norm * f.z
+            f.vx += nx * partForce * dt * 3.0
+            f.vy += ny * partForce * dt * 1.6
           }
         }
 
-        // Smooth aerodynamic return to calm natural snowfall once mouse moves away
-        f.vx += (desiredVx - f.vx) * Math.min(1, dt * 2.2)
-        f.vy += (desiredVy - f.vy) * Math.min(1, dt * 2.1)
+        // Smooth aerodynamic relaxation back to calm natural snowfall
+        f.vx += (desiredVx - f.vx) * Math.min(1, dt * 2.1)
+        f.vy += (desiredVy - f.vy) * Math.min(1, dt * 2.0)
 
         f.x += f.vx * dt
-        f.y += Math.max(6, f.vy) * dt
+        f.y += Math.max(5, f.vy) * dt
 
-        const margin = f.size + 28
+        const margin = currentSize + 30
         if (f.y > height + margin) {
           f.y = -margin
           f.x = Math.random() * width
@@ -434,25 +531,23 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
         else if (f.x < -margin) f.x = width + margin
 
         const sprite = sprites[f.spriteIndex]
-        // Subtle natural glint as crystals turn in ambient light
         const glint = f.depth === 3 ? 1 : 0.86 + 0.14 * Math.sin(f.tumblePhase * 1.3)
-        // Slight velocity-driven lean when bent by local wind
-        const windTilt = Math.max(-0.45, Math.min(0.45, f.vx * 0.0014))
+        const windTilt = Math.max(-0.55, Math.min(0.55, f.vx * 0.0014))
 
         ctx.save()
         ctx.globalAlpha = f.alpha * glint
         if (f.depth === 0) {
-          ctx.drawImage(sprite, f.x - f.size * 0.5, f.y - f.size * 0.5, f.size, f.size)
+          ctx.drawImage(sprite, f.x - currentSize * 0.5, f.y - currentSize * 0.5, currentSize, currentSize)
         } else if (f.depth === 1 || f.depth === 2) {
-          const tumbleScaleX = 0.46 + 0.54 * Math.abs(Math.cos(f.tumblePhase))
+          const tumbleScaleX = 0.5 + 0.5 * Math.abs(Math.cos(f.tumblePhase))
           ctx.translate(f.x, f.y)
           ctx.rotate(f.rotation + windTilt)
           ctx.scale(tumbleScaleX, 1)
-          ctx.drawImage(sprite, -f.size * 0.5, -f.size * 0.5, f.size, f.size)
+          ctx.drawImage(sprite, -currentSize * 0.5, -currentSize * 0.5, currentSize, currentSize)
         } else {
           ctx.translate(f.x, f.y)
           ctx.rotate(f.rotation + windTilt * 0.5)
-          ctx.drawImage(sprite, -f.size * 0.5, -f.size * 0.5, f.size, f.size)
+          ctx.drawImage(sprite, -currentSize * 0.5, -currentSize * 0.5, currentSize, currentSize)
         }
         ctx.restore()
       }
