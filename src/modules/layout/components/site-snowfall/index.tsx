@@ -24,26 +24,29 @@ type Flake = {
   active: boolean
 }
 
-// Pre-render realistic dendritic 6-point ice crystals, fluffy lapa-lapa snow clusters,
-// organic flecks, and soft bokeh once for smooth 60fps rendering.
+// Pre-render 6 authentic, high-resolution (96x96) real-world ice crystal morphologies
+// (stellar dendrite, fernlike dendrite, sectored plate, rimed crystal, slender frost star,
+// plus soft crystal bokeh & tiny distant ice glints) for hyper-realistic 60fps snowfall.
 function createRealisticSnowSprites(): HTMLCanvasElement[] {
   const sprites: HTMLCanvasElement[] = []
 
-  // Helper to draw crisp dendritic 6-branch ice crystals with subtle cool contrast halo
-  const drawDendriticCrystal = (
-    variant: 0 | 1 | 2
-  ): HTMLCanvasElement => {
+  const drawCrystal = (variant: 0 | 1 | 2 | 3 | 4): HTMLCanvasElement => {
     const c = document.createElement("canvas")
-    c.width = 64
-    c.height = 64
+    c.width = 96
+    c.height = 96
     const ctx = c.getContext("2d")
     if (!ctx) return c
 
-    const cx = 32
-    const cy = 32
-    const arm = variant === 0 ? 23 : variant === 1 ? 21 : 20
+    const cx = 48
+    const cy = 48
+    const arm = variant === 0 ? 36 : variant === 1 ? 35 : variant === 2 ? 32 : variant === 3 ? 34 : 33
 
-    const renderPass = (stroke: string, fill: string, widthScale: number, blurPx: number) => {
+    const renderGeometry = (
+      stroke: string,
+      fill: string,
+      widthScale: number,
+      blurPx: number
+    ) => {
       ctx.save()
       ctx.translate(cx, cy)
       ctx.strokeStyle = stroke
@@ -52,9 +55,9 @@ function createRealisticSnowSprites(): HTMLCanvasElement[] {
       ctx.lineJoin = "round"
       if (blurPx > 0) ctx.filter = `blur(${blurPx}px)`
 
-      // Delicate central hexagon plate
+      // Translucent hexagonal center plate
+      const hexR = variant === 2 ? 12 : variant === 3 ? 7.5 : 5.5
       ctx.beginPath()
-      const hexR = variant === 2 ? 6.2 : 4.2
       for (let i = 0; i < 6; i++) {
         const ang = (i * Math.PI) / 3
         const hx = Math.cos(ang) * hexR
@@ -63,44 +66,138 @@ function createRealisticSnowSprites(): HTMLCanvasElement[] {
         else ctx.lineTo(hx, hy)
       }
       ctx.closePath()
-      ctx.fill()
+      if (variant === 2) {
+        ctx.globalAlpha = 0.72
+        ctx.fill()
+        ctx.globalAlpha = 1
+        ctx.lineWidth = 1.6 * widthScale
+        ctx.stroke()
+      } else {
+        ctx.fill()
+      }
 
+      // 6-fold symmetrical crystal arms
       for (let a = 0; a < 6; a++) {
         ctx.save()
         ctx.rotate((a * Math.PI) / 3)
-        ctx.lineWidth = (variant === 2 ? 2.4 : 1.75) * widthScale
 
-        // Main branch
+        const baseW = variant === 3 ? 2.2 : variant === 4 ? 1.45 : 1.75
+        ctx.lineWidth = baseW * widthScale
+
+        // Main crystalline spine
         ctx.beginPath()
         ctx.moveTo(0, 0)
         ctx.lineTo(0, -arm)
-
-        // Inner side branches
-        ctx.moveTo(0, -arm * 0.42)
-        ctx.lineTo(-arm * 0.3, -arm * 0.64)
-        ctx.moveTo(0, -arm * 0.42)
-        ctx.lineTo(arm * 0.3, -arm * 0.64)
-
-        // Outer side branches
-        ctx.moveTo(0, -arm * 0.72)
-        ctx.lineTo(-arm * 0.22, -arm * 0.9)
-        ctx.moveTo(0, -arm * 0.72)
-        ctx.lineTo(arm * 0.22, -arm * 0.9)
-
-        // Extra lacy micro-twigs on variant 0
-        if (variant === 0) {
-          ctx.moveTo(-arm * 0.16, -arm * 0.54)
-          ctx.lineTo(-arm * 0.28, -arm * 0.5)
-          ctx.moveTo(arm * 0.16, -arm * 0.54)
-          ctx.lineTo(arm * 0.28, -arm * 0.5)
-        }
         ctx.stroke()
 
-        // Fluffy snow-puff tips on variant 2 (lapa-lapa cluster crystal)
-        if (variant === 2) {
+        if (variant === 0) {
+          // Stellar Dendrite: classic lacy 6-branch snow crystal
+          ctx.lineWidth = 1.35 * widthScale
           ctx.beginPath()
-          ctx.arc(0, -arm * 0.88, 2.3 * widthScale, 0, Math.PI * 2)
+          // Lower branches
+          ctx.moveTo(0, -arm * 0.34)
+          ctx.lineTo(-arm * 0.28, -arm * 0.56)
+          ctx.moveTo(0, -arm * 0.34)
+          ctx.lineTo(arm * 0.28, -arm * 0.56)
+          // Mid branches
+          ctx.moveTo(0, -arm * 0.58)
+          ctx.lineTo(-arm * 0.26, -arm * 0.78)
+          ctx.moveTo(0, -arm * 0.58)
+          ctx.lineTo(arm * 0.26, -arm * 0.78)
+          // Tip chevrons
+          ctx.moveTo(0, -arm * 0.8)
+          ctx.lineTo(-arm * 0.14, -arm * 0.92)
+          ctx.moveTo(0, -arm * 0.8)
+          ctx.lineTo(arm * 0.14, -arm * 0.92)
+          ctx.stroke()
+
+          // Fine tertiary micro-needles
+          ctx.lineWidth = 0.95 * widthScale
+          ctx.beginPath()
+          ctx.moveTo(-arm * 0.15, -arm * 0.46)
+          ctx.lineTo(-arm * 0.16, -arm * 0.58)
+          ctx.moveTo(arm * 0.15, -arm * 0.46)
+          ctx.lineTo(arm * 0.16, -arm * 0.58)
+          ctx.moveTo(-arm * 0.14, -arm * 0.69)
+          ctx.lineTo(-arm * 0.23, -arm * 0.68)
+          ctx.moveTo(arm * 0.14, -arm * 0.69)
+          ctx.lineTo(arm * 0.23, -arm * 0.68)
+          ctx.stroke()
+        } else if (variant === 1) {
+          // Fernlike Dendrite: feathery multi-ribbed winter crystal
+          ctx.lineWidth = 1.2 * widthScale
+          ctx.beginPath()
+          const stops = [0.24, 0.4, 0.56, 0.72, 0.85]
+          const spans = [0.2, 0.3, 0.27, 0.2, 0.12]
+          for (let s = 0; s < stops.length; s++) {
+            const y0 = -arm * stops[s]
+            const dx = arm * spans[s]
+            const y1 = y0 - dx * 0.72
+            ctx.moveTo(0, y0)
+            ctx.lineTo(-dx, y1)
+            ctx.moveTo(0, y0)
+            ctx.lineTo(dx, y1)
+          }
+          ctx.stroke()
+        } else if (variant === 2) {
+          // Sectored Plate / Star Crystal: diamond faceted tips
+          ctx.beginPath()
+          ctx.moveTo(0, -arm * 0.38)
+          ctx.lineTo(-arm * 0.16, -arm * 0.66)
+          ctx.lineTo(0, -arm)
+          ctx.lineTo(arm * 0.16, -arm * 0.66)
+          ctx.closePath()
+          ctx.globalAlpha = 0.62
           ctx.fill()
+          ctx.globalAlpha = 1
+          ctx.lineWidth = 1.25 * widthScale
+          ctx.stroke()
+
+          ctx.beginPath()
+          ctx.moveTo(0, -arm * 0.52)
+          ctx.lineTo(-arm * 0.26, -arm * 0.68)
+          ctx.moveTo(0, -arm * 0.52)
+          ctx.lineTo(arm * 0.26, -arm * 0.68)
+          ctx.stroke()
+        } else if (variant === 3) {
+          // Rimed Lapa-Lapa Crystal: 6-branch crystal dusted with soft frost droplets
+          ctx.lineWidth = 1.65 * widthScale
+          ctx.beginPath()
+          ctx.moveTo(0, -arm * 0.42)
+          ctx.lineTo(-arm * 0.28, -arm * 0.66)
+          ctx.moveTo(0, -arm * 0.42)
+          ctx.lineTo(arm * 0.28, -arm * 0.66)
+          ctx.moveTo(0, -arm * 0.7)
+          ctx.lineTo(-arm * 0.18, -arm * 0.88)
+          ctx.moveTo(0, -arm * 0.7)
+          ctx.lineTo(arm * 0.18, -arm * 0.88)
+          ctx.stroke()
+
+          // Delicate translucent frost rime beads on branch tips
+          const beads: Array<[number, number, number]> = [
+            [0, -arm * 0.92, 3.0],
+            [-arm * 0.26, -arm * 0.65, 2.3],
+            [arm * 0.26, -arm * 0.65, 2.3],
+            [0, -arm * 0.55, 2.2],
+          ]
+          for (const [bx, by, br] of beads) {
+            ctx.beginPath()
+            ctx.arc(bx, by, br * widthScale, 0, Math.PI * 2)
+            ctx.fill()
+          }
+        } else {
+          // Slender Frost Star: crisp, airy, delicate crystalline needle star
+          ctx.lineWidth = 1.2 * widthScale
+          ctx.beginPath()
+          ctx.moveTo(0, -arm * 0.48)
+          ctx.lineTo(-arm * 0.24, -arm * 0.62)
+          ctx.moveTo(0, -arm * 0.48)
+          ctx.lineTo(arm * 0.24, -arm * 0.62)
+          ctx.moveTo(0, -arm * 0.76)
+          ctx.lineTo(-arm * 0.15, -arm * 0.88)
+          ctx.moveTo(0, -arm * 0.76)
+          ctx.lineTo(arm * 0.15, -arm * 0.88)
+          ctx.stroke()
         }
 
         ctx.restore()
@@ -108,188 +205,69 @@ function createRealisticSnowSprites(): HTMLCanvasElement[] {
       ctx.restore()
     }
 
-    // Soft cool-blue rim so crystals stay vivid over cream/white backgrounds
-    renderPass("rgba(84, 114, 148, 0.44)", "rgba(84, 114, 148, 0.36)", 1.9, 2.0)
-    // Pure crystalline white body
-    renderPass("rgba(255, 255, 255, 0.98)", "rgba(255, 255, 255, 0.95)", 1.0, 0.25)
+    // Whisper-soft atmospheric ice shadow so crystals stay legible without looking like stickers
+    renderGeometry("rgba(98, 122, 150, 0.24)", "rgba(98, 122, 150, 0.18)", 1.9, 2.6)
+    // Soft luminous frost aura
+    renderGeometry("rgba(242, 249, 255, 0.55)", "rgba(242, 249, 255, 0.42)", 1.35, 1.1)
+    // Crisp pure translucent ice crystal body
+    renderGeometry("rgba(255, 255, 255, 0.96)", "rgba(255, 255, 255, 0.9)", 0.95, 0.2)
     return c
   }
 
-  // 0, 1, 2: Three distinct realistic 6-branch crystalline snowflake sprites
-  sprites.push(drawDendriticCrystal(0))
-  sprites.push(drawDendriticCrystal(1))
-  sprites.push(drawDendriticCrystal(2))
+  // 0..4: Five authentic high-res ice crystal varieties
+  sprites.push(drawCrystal(0))
+  sprites.push(drawCrystal(1))
+  sprites.push(drawCrystal(2))
+  sprites.push(drawCrystal(3))
+  sprites.push(drawCrystal(4))
 
-  // 3..7: Five truly irregular, asymmetrical, concave-notched snow-tuft clumps (non-round!)
-  // Modeled after real clumped snow flecks with ragged indentations and uneven proportions
-  const irregularClumps: Array<{
-    pts: Array<[number, number]>
-    subLobes: Array<[number, number, number]> // [ox, oy, radius]
-  }> = [
-    // Clump 0: Diagonal torn wedge with deep notch
-    {
-      pts: [
-        [-0.18, -0.96], [0.42, -0.68], [0.88, -0.34], [0.54, 0.08],
-        [0.92, 0.46], [0.22, 0.88], [-0.28, 0.56], [-0.82, 0.62],
-        [-0.96, 0.04], [-0.52, -0.22], [-0.74, -0.72],
-      ],
-      subLobes: [[0.45, -0.25, 0.28], [-0.42, 0.3, 0.24]],
-    },
-    // Clump 1: Elongated slanted snow tuft
-    {
-      pts: [
-        [-0.45, -0.92], [0.16, -0.58], [0.76, -0.74], [0.98, -0.14],
-        [0.62, 0.28], [0.72, 0.76], [0.06, 0.62], [-0.54, 0.92],
-        [-0.86, 0.34], [-0.48, -0.06], [-0.9, -0.48],
-      ],
-      subLobes: [[0.52, 0.42, 0.22], [-0.36, -0.45, 0.25]],
-    },
-    // Clump 2: Three-lobed cottony snow aggregate
-    {
-      pts: [
-        [0.08, -0.98], [0.52, -0.44], [0.96, -0.26], [0.78, 0.36],
-        [0.36, 0.44], [0.24, 0.94], [-0.34, 0.82], [-0.46, 0.32],
-        [-0.94, 0.24], [-0.82, -0.38], [-0.32, -0.48],
-      ],
-      subLobes: [[0.04, -0.52, 0.24], [-0.54, -0.04, 0.22], [0.48, 0.04, 0.24]],
-    },
-    // Clump 3: Jagged crescent / kidney flake
-    {
-      pts: [
-        [-0.28, -0.9], [0.36, -0.84], [0.84, -0.42], [0.74, 0.24],
-        [0.92, 0.66], [0.3, 0.92], [-0.12, 0.54], [-0.66, 0.72],
-        [-0.94, 0.16], [-0.54, -0.18], [-0.68, -0.64],
-      ],
-      subLobes: [[0.44, -0.32, 0.24], [0.38, 0.48, 0.2]],
-    },
-    // Clump 4: Narrow ragged shard / blown snow fleck
-    {
-      pts: [
-        [0.24, -0.98], [0.76, -0.52], [0.58, 0.02], [0.86, 0.56],
-        [0.26, 0.94], [-0.22, 0.66], [-0.68, 0.8], [-0.74, 0.18],
-        [-0.44, -0.18], [-0.78, -0.62], [-0.18, -0.56],
-      ],
-      subLobes: [[0.18, -0.34, 0.24], [-0.28, 0.36, 0.22]],
-    },
-  ]
-
-  const traceJaggedPath = (
-    ctx: CanvasRenderingContext2D,
-    cx: number,
-    cy: number,
-    pts: Array<[number, number]>,
-    radius: number
-  ) => {
-    ctx.beginPath()
-    pts.forEach(([px, py], i) => {
-      const x = cx + px * radius
-      const y = cy + py * radius
-      if (i === 0) ctx.moveTo(x, y)
-      else ctx.lineTo(x, y)
-    })
-    ctx.closePath()
+  // 5: Soft out-of-focus foreground crystal bokeh (genuine blurred snow crystal, not a solid circle)
+  const bokeh = document.createElement("canvas")
+  bokeh.width = 128
+  bokeh.height = 128
+  const bctx = bokeh.getContext("2d")
+  if (bctx) {
+    bctx.save()
+    bctx.filter = "blur(5.5px)"
+    bctx.globalAlpha = 0.78
+    bctx.drawImage(sprites[3], 8, 8, 112, 112)
+    bctx.restore()
   }
+  sprites.push(bokeh)
 
-  for (const clump of irregularClumps) {
-    const c = document.createElement("canvas")
-    c.width = 56
-    c.height = 56
-    const ctx = c.getContext("2d")
-    if (ctx) {
-      const cx = 28
-      const cy = 28
-      const r = 18.5
+  // 6: Distant tiny translucent ice grain glint (soft pinpoint snow crystal in background)
+  const glint = document.createElement("canvas")
+  glint.width = 24
+  glint.height = 24
+  const gctx = glint.getContext("2d")
+  if (gctx) {
+    gctx.save()
+    gctx.translate(12, 12)
+    // Soft radial ice glow
+    const grad = gctx.createRadialGradient(0, 0, 0.4, 0, 0, 8.5)
+    grad.addColorStop(0, "rgba(255, 255, 255, 0.98)")
+    grad.addColorStop(0.42, "rgba(248, 252, 255, 0.78)")
+    grad.addColorStop(0.75, "rgba(110, 134, 162, 0.2)")
+    grad.addColorStop(1, "rgba(255, 255, 255, 0)")
+    gctx.fillStyle = grad
+    gctx.fillRect(-12, -12, 24, 24)
 
-      // Cool-blue contour rim following the exact jagged silhouette for light backgrounds
-      ctx.save()
-      traceJaggedPath(ctx, cx, cy, clump.pts, r + 1.6)
-      ctx.fillStyle = "rgba(86, 114, 148, 0.42)"
-      ctx.filter = "blur(1.8px)"
-      ctx.fill()
-      ctx.restore()
-
-      // Crisp irregular snow tuft body with minimal blur so notches & jagged edges stay visible
-      ctx.save()
-      traceJaggedPath(ctx, cx, cy, clump.pts, r)
-      const grad = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r)
-      grad.addColorStop(0, "rgba(255, 255, 255, 1)")
-      grad.addColorStop(0.65, "rgba(251, 254, 255, 0.96)")
-      grad.addColorStop(1, "rgba(235, 244, 252, 0.88)")
-      ctx.fillStyle = grad
-      ctx.filter = "blur(0.65px)"
-      ctx.fill()
-
-      // Subtle overlapping inner snow sub-clumps for organic cottony texture
-      ctx.fillStyle = "rgba(255, 255, 255, 0.92)"
-      for (const [ox, oy, sr] of clump.subLobes) {
-        ctx.beginPath()
-        ctx.arc(cx + ox * r, cy + oy * r, sr * r, 0, Math.PI * 2)
-        ctx.fill()
-      }
-      ctx.restore()
+    // Tiny 6-point crystalline star spark
+    gctx.strokeStyle = "rgba(255, 255, 255, 0.92)"
+    gctx.lineWidth = 1.0
+    gctx.lineCap = "round"
+    for (let a = 0; a < 3; a++) {
+      gctx.save()
+      gctx.rotate((a * Math.PI) / 3)
+      gctx.beginPath()
+      gctx.moveTo(0, -5.5)
+      gctx.lineTo(0, 5.5)
+      gctx.stroke()
+      gctx.restore()
     }
-    sprites.push(c)
+    gctx.restore()
   }
-
-  // 8..9: Two irregular foreground depth-of-field bokeh snow clumps (non-circular!)
-  for (const clumpIdx of [0, 2]) {
-    const bokeh = document.createElement("canvas")
-    bokeh.width = 128
-    bokeh.height = 128
-    const bctx = bokeh.getContext("2d")
-    if (bctx) {
-      const cx = 64
-      const cy = 64
-      const pts = irregularClumps[clumpIdx].pts
-      const r = 39
-      bctx.save()
-      traceJaggedPath(bctx, cx, cy, pts, r + 2)
-      bctx.fillStyle = "rgba(92, 120, 152, 0.24)"
-      bctx.filter = "blur(5px)"
-      bctx.fill()
-      bctx.restore()
-
-      bctx.save()
-      traceJaggedPath(bctx, cx, cy, pts, r)
-      const grad = bctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r)
-      grad.addColorStop(0, "rgba(255, 255, 255, 0.92)")
-      grad.addColorStop(0.6, "rgba(248, 252, 255, 0.72)")
-      grad.addColorStop(1, "rgba(238, 246, 255, 0.42)")
-      bctx.fillStyle = grad
-      bctx.filter = "blur(4.2px)"
-      bctx.fill()
-      bctx.restore()
-    }
-    sprites.push(bokeh)
-  }
-
-  // 10..11: Two irregular distant snow flecks (jagged micro-clumps instead of round dots)
-  const distantShapes: Array<Array<[number, number]>> = [
-    [[-0.2, -0.95], [0.75, -0.45], [0.92, 0.32], [0.15, 0.88], [-0.82, 0.48], [-0.68, -0.35]],
-    [[0.12, -0.96], [0.86, -0.2], [0.46, 0.84], [-0.38, 0.92], [-0.94, 0.14], [-0.52, -0.68]],
-  ]
-  for (const pts of distantShapes) {
-    const speck = document.createElement("canvas")
-    speck.width = 24
-    speck.height = 24
-    const sctx = speck.getContext("2d")
-    if (sctx) {
-      sctx.save()
-      traceJaggedPath(sctx, 12, 12, pts, 8.2)
-      sctx.fillStyle = "rgba(86, 114, 148, 0.44)"
-      sctx.filter = "blur(1.1px)"
-      sctx.fill()
-      sctx.restore()
-
-      sctx.save()
-      traceJaggedPath(sctx, 12, 12, pts, 7.0)
-      sctx.fillStyle = "rgba(255, 255, 255, 0.98)"
-      sctx.filter = "blur(0.35px)"
-      sctx.fill()
-      sctx.restore()
-    }
-    sprites.push(speck)
-  }
+  sprites.push(glint)
 
   return sprites
 }
@@ -372,15 +350,13 @@ export default function SiteSnowfall({ enabled }: { enabled?: boolean }) {
               ? 0.76 + Math.random() * 0.24
               : 0.24 + Math.random() * 0.22
 
-      // Natural balance: 5 irregular non-round snow-tuft clumps + 3 detailed 6-branch crystals
+      // Pure realistic ice crystals across all depth layers (zero artificial polygons)
       const spriteIndex =
         depth === 0
-          ? 10 + Math.floor(Math.random() * 2) // 2 irregular distant snow flecks
+          ? 6 // delicate distant crystalline ice grain glint
           : depth === 3
-            ? 8 + Math.floor(Math.random() * 2) // 2 irregular bokeh clumps
-            : Math.random() < 0.35
-              ? Math.floor(Math.random() * 3) // detailed 6-branch ice crystal
-              : 3 + Math.floor(Math.random() * 5) // 5 asymmetrical jagged snow tufts
+            ? 5 // soft out-of-focus foreground crystal bokeh
+            : Math.floor(Math.random() * 5) // 5 authentic 6-branch real-world ice crystal varieties
 
       return {
         x: Math.random() * width,
