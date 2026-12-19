@@ -4,7 +4,7 @@ import { MetadataRoute } from "next"
 import { getThemeSettings } from "@lib/content/theme-settings"
 import { sitemapEnabled } from "@lib/seo/sitemap-settings"
 
-export const revalidate = 3600
+export const revalidate = 86400
 
 export default async function robots(): Promise<MetadataRoute.Robots> {
   const baseUrl = getBaseURL()

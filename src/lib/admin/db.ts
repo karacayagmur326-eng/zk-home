@@ -83,7 +83,7 @@ export async function cachedQuery<T = Record<string, unknown>>(
   cacheKey: string,
   sql: string,
   params: unknown[] = [],
-  ttlSeconds: number = 3600
+  ttlSeconds: number = 86400
 ): Promise<T[]> {
   return getCached<T[]>(
     cacheKey,

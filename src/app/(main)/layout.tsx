@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(getBaseURL()),
 }
 
-export const revalidate = 86400
+export const revalidate = 604800
 
 export default async function PageLayout(props: { children: React.ReactNode }) {
   const themeSettings = await getThemeSettings()

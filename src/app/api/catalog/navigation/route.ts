@@ -4,7 +4,7 @@ import { cachedQuery } from "@lib/admin/db"
 import { ensureCommerceSchema } from "@lib/commerce/schema"
 import { getMenu } from "@lib/data/menus"
 
-export const revalidate = 3600
+export const revalidate = 86400
 
 export async function GET() {
   ensureCommerceSchema().catch(() => null)
@@ -70,7 +70,7 @@ export async function GET() {
     },
     {
       headers: {
-        "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
+        "Cache-Control": "public, max-age=300, s-maxage=86400, stale-while-revalidate=604800",
       },
     }
   )

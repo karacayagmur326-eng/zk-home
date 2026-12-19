@@ -26,7 +26,7 @@ function getMemoryCacheMap(): Map<string, CacheEntry<any>> {
 export async function getCached<T>(
   key: string,
   fetcher: () => Promise<T>,
-  ttlSeconds: number = 3600,
+  ttlSeconds: number = 86400,
   tables: readonly string[] = [],
 ): Promise<T> {
   const pending = global._pendingCacheReads ||= new Map<string, Promise<any>>()

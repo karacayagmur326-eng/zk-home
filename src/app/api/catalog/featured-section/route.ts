@@ -6,7 +6,7 @@ const fallbackSection = {
   subtitle: "Atölyeniz için en güçlü seçimler.",
 }
 
-export const revalidate = 3600
+export const revalidate = 86400
 
 export async function GET() {
   const [sections, tabs] = await Promise.all([
@@ -14,7 +14,7 @@ export async function GET() {
       "public-featured-section",
       "SELECT title, subtitle FROM featured_section WHERE id = 'main'",
       [],
-      3600
+      86400
     ).catch(() => []),
     cachedQuery<{
       id: string
@@ -29,7 +29,7 @@ export async function GET() {
        WHERE is_active = TRUE
        ORDER BY position ASC`,
       [],
-      3600
+      86400
     ).catch(() => []),
   ])
 
@@ -37,7 +37,7 @@ export async function GET() {
     { section: sections[0] || fallbackSection, tabs },
     {
       headers: {
-        "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+        "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=604800",
       },
     }
   )

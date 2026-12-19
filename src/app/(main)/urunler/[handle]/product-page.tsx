@@ -25,7 +25,7 @@ type Props = {
   preview?: boolean
 }
 
-export const revalidate = 86400
+export const revalidate = 604800
 export async function generateStaticParams() { return [] }
 
 type BreadcrumbCategory = {
