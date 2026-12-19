@@ -61,7 +61,7 @@ export async function GET(
       questions,
       questions_count: questions.length,
       reviews_count: reviews.length,
-    }, { headers: { "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=60" } })
+    }, { headers: { "Cache-Control": "public, max-age=300, s-maxage=86400, stale-while-revalidate=604800" } })
   } catch (err) {
     console.error("[reviews:GET] Error:", err)
     return NextResponse.json({ error: "Değerlendirmeler yüklenemedi." }, { status: 500 })

@@ -4,7 +4,49 @@ import { MetadataRoute } from "next"
 import { getThemeSettings } from "@lib/content/theme-settings"
 import { sitemapEnabled } from "@lib/seo/sitemap-settings"
 
-export const revalidate = 86400
+export const revalidate = 604800
+
+const BLOCKED_SCRAPER_BOTS = [
+  "GPTBot",
+  "CCBot",
+  "Bytespider",
+  "ClaudeBot",
+  "anthropic-ai",
+  "Amazonbot",
+  "Meta-ExternalAgent",
+  "FacebookBot",
+  "Applebot-Extended",
+  "PerplexityBot",
+  "Diffbot",
+  "Scrapy",
+  "AhrefsBot",
+  "SemrushBot",
+  "MJ12bot",
+  "DotBot",
+  "BLEXBot",
+  "DataForSeoBot",
+  "PetalBot",
+  "ImagesiftBot",
+  "Omgilibot",
+]
+
+const DISALLOWED_PATHS = [
+  "/admin/",
+  "/api/",
+  "/sepet",
+  "/checkout",
+  "/hesabim/",
+  "/favorilerim",
+  "/siparis/",
+  "/son-gezdiklerim",
+  "/product-preview/",
+  "/catalog-view/",
+  "/*?*sort=",
+  "/*?*fiyat=",
+  "/*?*min=",
+  "/*?*max=",
+  "/*?*page=",
+]
 
 export default async function robots(): Promise<MetadataRoute.Robots> {
   const baseUrl = getBaseURL()
@@ -25,8 +67,12 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/admin/", "/api/"],
+        disallow: DISALLOWED_PATHS,
       },
+      ...BLOCKED_SCRAPER_BOTS.map((userAgent) => ({
+        userAgent,
+        disallow: "/",
+      })),
     ],
     sitemap: sitemapEnabled(settings) ? `${baseUrl}/sitemap.xml` : undefined,
     host: baseUrl,

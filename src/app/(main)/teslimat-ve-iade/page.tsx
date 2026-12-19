@@ -5,7 +5,7 @@ import { getBaseURL } from "@lib/util/env"
 import { getCommerceSettings } from "@lib/commerce/settings"
 import { convertToLocale } from "@lib/util/money"
 
-export const dynamic = "force-dynamic"
+export const revalidate = 604800
 
 export async function generateMetadata() { return contentPageMetadata("teslimat-ve-iade", "Teslimat, İptal ve İade Koşulları", "Mağaza kargo ücretleri, teslimat, iptal ve iade süreçleri.") }
 
@@ -18,8 +18,12 @@ const topics = [
 ]
 
 export default async function DeliveryAndReturnsPage() {
-  const seo = await contentPageSeo("teslimat-ve-iade")
-  const settings = await getCommerceSettings()
+  const seo = await contentPageSeo("teslimat-ve-iade").catch(() => ({ h1_title: "" }))
+  const settings = await getCommerceSettings().catch(() => ({
+    shipping_ranges: [],
+    free_shipping_threshold: 0,
+    default_shipping_fee: 0,
+  }))
   const shippingRanges = [...(settings.shipping_ranges || [])].sort((a, b) => a.min - b.min)
   const money = (amount: number) => convertToLocale({ amount, currency_code: "TRY" })
   return (

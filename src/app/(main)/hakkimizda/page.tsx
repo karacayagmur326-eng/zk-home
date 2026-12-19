@@ -11,7 +11,7 @@ import { getBaseURL } from "@lib/util/env"
 import { serializeJsonLd } from "@lib/security/html"
 
 export async function generateMetadata() { return contentPageMetadata("hakkimizda", "Hakkımızda", "Geniş ürün yelpazesi, kaliteli markalar ve müşteri odaklı hizmet anlayışımızla e-ticarette güvenilir çözüm ortağınız. Misyonumuz, vizyonumuz ve kurumsal yapımız hakkında bilgi edinin.") }
-export const dynamic = "force-dynamic"
+export const revalidate = 604800
 
 const defaultAboutData = {
   title: "Hakkımızda",

@@ -7,7 +7,7 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
   const q = searchParams.get("q")?.trim().slice(0, 100) || ""
   if (q.length < 2) return NextResponse.json({ products: [], total: 0 }, {
-    headers: { "Cache-Control": "public, max-age=60, s-maxage=300" },
+    headers: { "Cache-Control": "public, max-age=300, s-maxage=86400" },
   })
   const rate = await checkRateLimit(`search:${requestIp(req)}`, 120, 60)
   if (!rate.allowed) {
@@ -44,7 +44,7 @@ export async function GET(req: NextRequest) {
     })
 
     return NextResponse.json({ products: shaped, total: count }, {
-      headers: { "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=30" },
+      headers: { "Cache-Control": "public, max-age=120, s-maxage=3600, stale-while-revalidate=86400" },
     })
   } catch (err: any) {
     console.error("Search API error:", err)

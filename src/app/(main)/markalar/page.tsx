@@ -22,7 +22,7 @@ import { getBaseURL } from "@lib/util/env"
 
 export async function generateMetadata() { return contentPageMetadata("markalar", "Markalarımız", "Kalite ve güvenilirliğini kanıtlamış, alanında lider markaların ürünlerini sizlere sunuyoruz.") }
 
-export const dynamic = "force-dynamic"
+export const revalidate = 604800
 
 interface BrandRow {
   id: string

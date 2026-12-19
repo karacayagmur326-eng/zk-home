@@ -5,7 +5,7 @@ import MasterContactForm from "../../../components/common/MasterContactForm"
 import { getBaseURL } from "@lib/util/env"
 
 export async function generateMetadata() { return contentPageMetadata("iletisim", "İletişim ve Müşteri Hizmetleri", "Mağaza sipariş, teslimat, iade ve kurumsal hediye talepleri için iletişim sayfası.") }
-export const dynamic = "force-dynamic"
+export const revalidate = 604800
 
 export default async function ContactPage(_props: { searchParams?: Promise<{ render?: string }> }) {
   const seo = await contentPageSeo("iletisim")

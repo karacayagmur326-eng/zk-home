@@ -20,7 +20,8 @@ import { getThemeSettings } from "@lib/content/theme-settings"
 import { renderSeoTemplate } from "@lib/seo/templates"
 import { sanitizePublicHtml, serializeJsonLd } from "@lib/security/html"
 
-export const dynamic = "force-dynamic"
+export const revalidate = 604800
+export async function generateStaticParams() { return [] }
 
 type Props = {
   params: Promise<{ slug: string }>

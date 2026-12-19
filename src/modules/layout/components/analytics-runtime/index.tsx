@@ -22,5 +22,5 @@ export default function AnalyticsRuntime({ head, body, insights }: { head?: stri
     target.append(range.createContextualFragment([head, body].filter(Boolean).join("\n")))
     return () => target.replaceChildren()
   }, [allowed, head, body])
-  return <><div ref={host} style={{ display: "contents" }} />{allowed && insights && <SpeedInsights />}</>
+  return <><div ref={host} style={{ display: "contents" }} />{allowed && insights && <SpeedInsights sampleRate={0.15} />}</>
 }

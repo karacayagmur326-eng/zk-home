@@ -7,7 +7,7 @@ class UncachedResponse extends Error {
 
 /** Cache generated public XML as well as its underlying queries. Errors and
  * explicitly private/disabled responses are never stored in the Data Cache. */
-export async function cachedPublicResponse(key: string, generate: () => Promise<Response>, ttl = 900): Promise<Response> {
+export async function cachedPublicResponse(key: string, generate: () => Promise<Response>, ttl = 86400): Promise<Response> {
   let snapshot: Snapshot
   try {
     snapshot = await getCached(`public-response-v2:${key}`, async () => {
@@ -27,7 +27,7 @@ export async function cachedPublicResponse(key: string, generate: () => Promise<
     const age = Number.isFinite(snapshot.generatedAt) ? Math.max(0, Math.floor((Date.now() - snapshot.generatedAt) / 1000)) : ttl
     const remaining = Math.max(0, ttl - age)
     headers.set("Cache-Control", remaining
-      ? `public, max-age=${Math.min(60, remaining)}, s-maxage=${remaining}, stale-while-revalidate=60`
+      ? `public, max-age=${Math.min(3600, remaining)}, s-maxage=${remaining}, stale-while-revalidate=604800`
       : "public, max-age=0, s-maxage=0, must-revalidate")
   }
   return new Response(snapshot.body, { status: snapshot.status, headers })
