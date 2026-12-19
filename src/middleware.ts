@@ -94,7 +94,9 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  // Exclude actual static directories, rather than all dotted paths: API and
-  // payment/source validation must still run even if a URL has an extension.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|brand/|hero/|catalog-media/|category-images/|category-icons/|editorial/|gift-examples/).*)"],
+  // Exclude actual static directories and public crawl/feed/icon files so bot
+  // requests do not burn Edge Middleware CPU.
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|robots.txt|manifest.webmanifest|BingSiteAuth.xml|llms.txt|merchant-feed.xml|opengraph-image|twitter-image|sitemap|uploads/|brand/|hero/|catalog-media/|category-images/|category-icons/|editorial/|gift-examples/).*)",
+  ],
 }
