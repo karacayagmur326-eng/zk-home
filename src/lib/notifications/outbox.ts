@@ -6,6 +6,11 @@ import {
   EmailBrandSettings,
   getEmailBrandSettings,
 } from "@lib/email/brand-settings"
+import {
+  escapeEmailHtml,
+  renderBrandedEmail,
+  renderEmailMessageBox,
+} from "@lib/email/layout"
 
 type OutboxRow = {
   id: string
@@ -33,215 +38,429 @@ const ADMIN_COPY_TYPES = new Set([
   "invoice_issued",
 ])
 
-function escapeHtml(value: unknown) {
-  return String(value ?? "")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#039;")
-}
-
 function emailHtml(row: OutboxRow, brand: EmailBrandSettings) {
-  let innerHtml = ""
+  const baseUrl = brand.websiteUrl.replace(/\/$/, "")
+  const safeBrand = escapeEmailHtml(brand.brandName)
+
   if (row.type === "email_verification") {
     const verificationUrl = String(row.payload.verification_url || "")
-    const link = /^https?:\/\//i.test(verificationUrl)
-      ? `<p style="text-align: center; margin: 30px 0;"><a href="${escapeHtml(verificationUrl)}" style="background-color: #C98484; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">E-Posta Adresimi Doğrula</a></p>`
-      : ""
-    innerHtml = `
-      <h2 style="color: #333; margin-bottom: 20px;">E-posta adresinizi doğrulayın</h2>
-      <p style="color: #555; line-height: 1.6;">${escapeHtml(brand.brandName)} üyeliğinizi etkinleştirmek için aşağıdaki bağlantıyı kullanın.</p>
-      ${link}
-      <p style="color: #888; font-size: 13px; line-height: 1.6;">Bu bağlantı 24 saat geçerlidir.</p>
-    `
-  } else if (row.type === "password_reset") {
-    const resetUrl = String(row.payload.reset_url || "")
-    const link = /^https?:\/\//i.test(resetUrl)
-      ? `<p style="text-align: center; margin: 30px 0;"><a href="${escapeHtml(resetUrl)}" style="background-color: #C98484; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">Şifrenizi Yenileyin</a></p>`
-      : ""
-    innerHtml = `
-      <h2 style="color: #333; margin-bottom: 20px;">Şifre sıfırlama talebi</h2>
-      <p style="color: #555; line-height: 1.6;">${escapeHtml(brand.brandName)} hesabınız için bir şifre sıfırlama talebi aldık.</p>
-      ${link}
-      <p style="color: #888; font-size: 13px; line-height: 1.6;">Bu bağlantı 30 dakika geçerlidir. Talebi siz yapmadıysanız bu e-postayı yok sayabilirsiniz.</p>
-    `
-  } else if (row.type === "account_welcome") {
-    const firstName = escapeHtml(row.payload.first_name || "")
-    innerHtml = `
-      <h2 style="color: #333; margin-bottom: 20px;">Aramıza hoş geldiniz${firstName ? `, ${firstName}` : ""}!</h2>
-      <p style="color: #555; line-height: 1.6;">${escapeHtml(brand.brandName)} hesabınız başarıyla doğrulandı.</p>
-      <p style="color: #555; line-height: 1.6;">Hesabınızdan siparişlerinizi takip edebilir, favorilerinizi ve adreslerinizi yönetebilirsiniz.</p>
-      <p style="text-align: center; margin: 30px 0;"><a href="${escapeHtml(brand.websiteUrl)}" style="background-color:${escapeHtml(brand.primaryColor)};color:white;padding:12px 24px;text-decoration:none;border-radius:8px;font-weight:bold;display:inline-block;">Alışverişe Başla</a></p>
-    `
-  } else if (row.type === "password_changed") {
-    innerHtml = `
-      <h2 style="color: #333; margin-bottom: 20px;">Şifreniz değiştirildi</h2>
-      <p style="color: #555; line-height: 1.6;">${escapeHtml(brand.brandName)} hesabınızın şifresi başarıyla güncellendi.</p>
-      <p style="color: #555; line-height: 1.6;">Bu işlemi siz yapmadıysanız lütfen hemen destek ekibimizle iletişime geçin.</p>
-    `
-  } else if (row.type === "order_local_delivery") {
-    innerHtml = `
-      <h2 style="color:#172033;margin-bottom:20px;">${escapeHtml(brand.brandName)} teslimatınız planlandı</h2>
-      <p style="color:#475467;line-height:1.7;">Değerli Müşterimiz,</p>
-      <p style="color:#475467;line-height:1.7;"><strong>${escapeHtml(row.payload.order_id)}</strong> numaralı siparişiniz, <strong>${escapeHtml(row.payload.delivery_window)}</strong> ${escapeHtml(brand.brandName)} teslimat ekibi tarafından teslimat adresinize bizzat ulaştırılacaktır.</p>
-      <p style="color:#475467;line-height:1.7;">Teslimatınız ${escapeHtml(brand.brandName)} ekibi tarafından gerçekleştirileceği için bir kargo takip numarası bulunmamaktadır. Belirtilen zaman aralığında adresinizde bulunmanızı rica ederiz.</p>
-      <p style="color:#475467;line-height:1.7;">Adres bilgilerinizde değişiklik veya teslimatla ilgili bir talebiniz varsa bu e-postayı yanıtlayarak ya da hesabınızdaki Mesajlarım bölümünden bizimle iletişime geçebilirsiniz.</p>
-      <p style="color:#475467;line-height:1.7;">Saygılarımızla,<br><strong>${escapeHtml(brand.brandName)} Müşteri Deneyimi Ekibi</strong></p>`
-  } else if (row.type === "order_shipped") {
-    const orderId = escapeHtml(row.payload.order_id)
-    const trackingUrl = String(row.payload.tracking_url || "")
-    const trackingLink = /^https:\/\//i.test(trackingUrl)
-      ? `<p style="text-align: center; margin: 30px 0;"><a href="${escapeHtml(trackingUrl)}" style="background-color: #C98484; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">Kargonuzu Takip Edin</a></p>`
-      : ""
-    innerHtml = `
-      <h2 style="color: #333; margin-bottom: 20px;">Siparişiniz kargoya verildi</h2>
-      <p style="color: #555; line-height: 1.6;"><strong>Sipariş No:</strong> ${orderId}</p>
-      <p style="color: #555; line-height: 1.6;"><strong>Kargo Firması:</strong> ${escapeHtml(row.payload.carrier || "-")}</p>
-      <p style="color: #555; line-height: 1.6;"><strong>Takip Numarası:</strong> ${escapeHtml(row.payload.tracking_number || "-")}</p>
-      ${trackingLink}
-    `
-  } else if (row.type === "order_delivered") {
-    const orderId = escapeHtml(row.payload.order_id)
-    innerHtml = `
-      <h2 style="color: #333; margin-bottom: 20px;">Siparişiniz teslim edildi</h2>
-      <p style="color: #555; line-height: 1.6;"><strong>Sipariş No:</strong> ${orderId}</p>
-      <p style="color: #555; line-height: 1.6;">Siparişinizin teslimatı tamamlandı. Bizi tercih ettiğiniz için teşekkür ederiz.</p>
-    `
-  } else if (row.type === "invoice_issued") {
-    const orderCode = escapeHtml(row.payload.order_code || row.payload.order_id)
-    const invoiceNumber = escapeHtml(row.payload.invoice_number || "")
-    const invoiceUrl = String(row.payload.invoice_url || "")
-    const invoiceLink = /^https:\/\//i.test(invoiceUrl)
-      ? `<p style="text-align: center; margin: 30px 0;"><a href="${escapeHtml(invoiceUrl)}" style="background-color: #C98484; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">Faturanızı Görüntüleyin</a></p>`
-      : ""
-    innerHtml = `
-      <h2 style="color: #333; margin-bottom: 20px;">Faturanız hazır</h2>
-      <p style="color: #555; line-height: 1.6;"><strong>Sipariş No:</strong> ${orderCode}</p>
-      ${invoiceNumber ? `<p style="color: #555; line-height: 1.6;"><strong>Fatura No:</strong> ${invoiceNumber}</p>` : ""}
-      <p style="color: #555; line-height: 1.6;">Siparişinize ait e-fatura oluşturuldu.</p>
-      ${invoiceLink}
-    `
-  } else if (row.type === "product_question_received" || row.type === "product_question_answered") {
-    const answered = row.type === "product_question_answered"
-    const productUrl = `${brand.websiteUrl.replace(/\/$/, "")}/urunler/${encodeURIComponent(String(row.payload.product_handle || ""))}`
-    innerHtml = `
-      <h2 style="color:#172033;margin:0 0 20px;">${answered ? "Ürün sorunuz yanıtlandı" : "Sorunuzu aldık"}</h2>
-      <p style="color:#475467;line-height:1.7;">Merhaba ${escapeHtml(row.payload.name)},</p>
-      <p style="color:#475467;line-height:1.7;">${answered ? "Ekibimizin ürününüz hakkındaki yanıtını aşağıda bulabilirsiniz." : "Ürün hakkındaki sorunuz ekibimize ulaşmıştır. En kısa sürede inceleyerek sizi bilgilendireceğiz."}</p>
-      <p style="color:#172033;line-height:1.7;"><strong>Ürün:</strong> ${escapeHtml(row.payload.product_title)}</p>
-      <div style="padding:18px;border:1px solid #e5e7eb;border-radius:10px;white-space:pre-wrap;color:#475467;line-height:1.7;"><strong>Sorunuz</strong><br>${escapeHtml(row.payload.message)}</div>
-      ${answered ? `<div style="margin-top:16px;padding:18px;border-left:4px solid ${escapeHtml(brand.primaryColor)};background:#f8fafc;border-radius:10px;white-space:pre-wrap;color:#172033;line-height:1.7;"><strong>${escapeHtml(brand.brandName)} yanıtı</strong><br>${escapeHtml(row.payload.answer)}</div>` : ""}
-      ${row.payload.product_handle ? `<p style="margin-top:24px;"><a href="${escapeHtml(productUrl)}" style="color:${escapeHtml(brand.primaryColor)};font-weight:bold;">Ürünü ve soruları görüntüleyin</a></p>` : ""}
-      <p style="color:#475467;line-height:1.7;">Saygılarımızla,<br><strong>${escapeHtml(brand.brandName)} Müşteri Deneyimi Ekibi</strong></p>`
-  } else if (row.type === "contact_message_admin") {
-    innerHtml = `
-      <h2 style="color:#172033;margin:0 0 18px;">Yeni iletişim talebi</h2>
-      <p style="color:#555;line-height:1.65;"><strong>Gönderen:</strong> ${escapeHtml(row.payload.name)}</p>
-      <p style="color:#555;line-height:1.65;"><strong>E-posta:</strong> ${escapeHtml(row.payload.email)}</p>
-      <p style="color:#555;line-height:1.65;"><strong>Telefon:</strong> ${escapeHtml(row.payload.phone || "Belirtilmedi")}</p>
-      <p style="color:#555;line-height:1.65;"><strong>Konu:</strong> ${escapeHtml(row.payload.contact_subject || "Genel İletişim")}</p>
-      ${row.payload.order_no ? `<p style="color:#555;line-height:1.65;"><strong>Sipariş No:</strong> ${escapeHtml(row.payload.order_no)}</p>` : ""}
-      <div style="margin-top:20px;padding:18px;border-radius:12px;background:#f7f8fa;border:1px solid #e8ebf0;white-space:pre-wrap;color:#172033;line-height:1.65;">${escapeHtml(row.payload.message)}</div>
-      <p style="margin-top:20px;color:#777;font-size:13px;">Yanıtlamak için admin panelindeki İletişim bölümünü kullanabilirsiniz.</p>
-    `
-  } else if (row.type === "customer_registered_admin") {
-    innerHtml = `
-      <h2 style="color:#172033;margin:0 0 18px;">Yeni müşteri kaydı</h2>
-      <p style="color:#555;line-height:1.65;"><strong>Müşteri:</strong> ${escapeHtml(row.payload.name || "Belirtilmedi")}</p>
-      <p style="color:#555;line-height:1.65;"><strong>E-posta:</strong> ${escapeHtml(row.payload.email)}</p>
-      <p style="color:#555;line-height:1.65;"><strong>Telefon:</strong> ${escapeHtml(row.payload.phone || "Belirtilmedi")}</p>
-      <p style="color:#777;font-size:13px;line-height:1.6;">Yeni müşteri hesabını admin panelindeki Kullanıcılar bölümünden inceleyebilirsiniz.</p>
-    `
-  } else if (row.type === "return_requested_admin") {
-    innerHtml = `
-      <h2 style="color:#172033;margin:0 0 18px;">Yeni iade talebi</h2>
-      <p style="color:#555;line-height:1.65;"><strong>Sipariş No:</strong> ${escapeHtml(row.payload.order_id)}</p>
-      <p style="color:#555;line-height:1.65;"><strong>Müşteri:</strong> ${escapeHtml(row.payload.email)}</p>
-      <p style="color:#555;line-height:1.65;"><strong>Neden:</strong> ${escapeHtml(row.payload.reason)}</p>
-      ${row.payload.note ? `<div style="margin-top:18px;padding:16px;border-radius:12px;background:#f7f8fa;color:#172033;line-height:1.6;white-space:pre-wrap;">${escapeHtml(row.payload.note)}</div>` : ""}
-      <p style="color:#777;font-size:13px;line-height:1.6;">Talebi admin panelindeki İade Talepleri bölümünden inceleyebilirsiniz.</p>
-    `
-  } else if (row.type === "contact_message_received") {
-    innerHtml = `
-      <p style="margin:0 0 8px;color:${escapeHtml(brand.primaryColor)};font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;">İletişim talebiniz</p>
-      <h2 style="color:#172033;margin:0 0 18px;font-size:26px;line-height:1.25;">${row.payload.product_question_id ? "Sorunuzu aldık" : "Mesajınızı aldık"}</h2>
-      <p style="color:#475467;line-height:1.7;margin:0 0 12px;">Merhaba ${escapeHtml(row.payload.name)},</p>
-      <p style="color:#475467;line-height:1.7;margin:0;">Bizimle iletişime geçtiğiniz için teşekkür ederiz. “${escapeHtml(row.payload.contact_subject || "Genel İletişim")}” konulu talebiniz ekibimize ulaştı. Sizi en kısa sürede bilgilendireceğiz.</p>
-      <div style="margin-top:22px;padding:16px 18px;border-radius:10px;background:#f8fafc;border:1px solid #e5e7eb;color:#344054;font-size:14px;line-height:1.65;">
-        <div><strong style="color:#172033;">Konu:</strong> ${escapeHtml(row.payload.contact_subject || "Genel İletişim")}</div>
-        ${row.payload.order_no ? `<div style="margin-top:7px;"><strong style="color:#172033;">Sipariş No:</strong> ${escapeHtml(row.payload.order_no)}</div>` : ""}
-      </div>
-      <div style="margin-top:14px;padding:18px;border-radius:10px;background:#ffffff;border:1px solid #e5e7eb;border-left:4px solid ${escapeHtml(brand.primaryColor)};white-space:pre-wrap;color:#344054;line-height:1.7;">${escapeHtml(row.payload.message)}</div>
-      <p style="color:#475467;line-height:1.7;margin:22px 0 0;">Saygılarımızla,<br><strong style="color:#172033;">${escapeHtml(brand.brandName)} Müşteri Deneyimi Ekibi</strong></p>
-    `
-  } else if (row.type === "contact_reply_customer" || row.type === "contact_reply_admin") {
-    innerHtml = `
-      <p style="margin:0 0 8px;color:${escapeHtml(brand.primaryColor)};font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;">Müşteri destek ekibi</p>
-      <h2 style="color:#172033;margin:0 0 18px;font-size:26px;line-height:1.25;">${row.payload.initiated_by_admin ? `${escapeHtml(brand.brandName)}: Yeni mesajınız var` : "Talebiniz yanıtlandı"}</h2>
-      <p style="color:#475467;line-height:1.7;margin:0 0 12px;">Merhaba ${escapeHtml(row.payload.name || "Değerli Müşterimiz")},</p>
-      <p style="color:#475467;line-height:1.7;margin:0;">${row.payload.initiated_by_admin ? "Ekibimizin sizin için ilettiği mesajı aşağıda bulabilirsiniz." : "Bizimle iletişime geçtiğiniz için teşekkür ederiz. Ekibimizin yanıtını aşağıda bulabilirsiniz."}</p>
-      <div style="margin-top:22px;padding:15px 18px;border-radius:10px;background:#f8fafc;border:1px solid #e5e7eb;color:#344054;font-size:14px;line-height:1.65;">
-        <div><strong style="color:#172033;">Konu:</strong> ${escapeHtml(row.payload.contact_subject || "İletişim Talebi")}</div>
-        ${row.payload.order_no ? `<div style="margin-top:7px;"><strong style="color:#172033;">Sipariş No:</strong> ${escapeHtml(row.payload.order_no)}</div>` : ""}
-      </div>
-      <div style="margin-top:14px;padding:20px 20px 20px 22px;border-radius:10px;background:#ffffff;border:1px solid #e5e7eb;border-left:4px solid ${escapeHtml(brand.primaryColor)};color:#172033;line-height:1.75;white-space:pre-wrap;"><strong style="display:block;margin-bottom:10px;color:${escapeHtml(brand.primaryColor)};font-size:13px;">${escapeHtml(brand.brandName)} yanıtı</strong>${escapeHtml(row.payload.reply)}</div>
-      ${row.payload.initiated_by_admin ? "" : `<div style="margin-top:14px;padding:16px 18px;border-radius:10px;background:#f8fafc;border:1px solid #eef0f3;color:#667085;font-size:13px;line-height:1.65;white-space:pre-wrap;"><strong style="display:block;margin-bottom:7px;color:#475467;">Gönderdiğiniz mesaj</strong>${escapeHtml(row.payload.message)}</div>`}
-      ${row.payload.message_id ? `<p style="margin-top:20px;"><a href="${escapeHtml(brand.websiteUrl.replace(/\/$/, ""))}/hesabim/mesajlarim?${row.payload.product_question_id ? "tab=questions&amp;" : ""}talep=${encodeURIComponent(String(row.payload.message_id))}" style="color:${escapeHtml(brand.primaryColor)};font-weight:bold;">Yazışmayı görüntüleyin ve devam edin</a></p>` : ""}
-      <p style="color:#475467;line-height:1.7;margin:22px 0 0;">Başka bir konuda desteğe ihtiyaç duyarsanız bize dilediğiniz zaman ulaşabilirsiniz.</p>
-      <p style="color:#475467;line-height:1.7;margin:16px 0 0;">Saygılarımızla,<br><strong style="color:#172033;">${escapeHtml(brand.brandName)} Müşteri Deneyimi Ekibi</strong></p>
-    `
-  } else if (row.type === "order_created") {
-    const orderId = escapeHtml(row.payload.order_id)
-    const paid = row.payload.payment_status === "paid"
-    const total = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" }).format(Number(row.payload.total || 0) / 100)
-    innerHtml = `
-      <h2 style="color:#172033;margin:0 0 20px;">Siparişiniz alındı</h2>
-      <p style="color:#475467;line-height:1.7;">Değerli Müşterimiz,</p>
-      <p style="color:#475467;line-height:1.7;">${escapeHtml(brand.brandName)}’u tercih ettiğiniz için teşekkür ederiz. <strong>${orderId}</strong> numaralı siparişiniz başarıyla oluşturulmuştur.</p>
-      <div style="padding:18px;border:1px solid #e5e7eb;border-radius:10px;background:#f8fafc;color:#172033;line-height:1.7;"><strong>Sipariş tutarı:</strong> ${escapeHtml(total)}${paid ? "<br><strong>Ödeme durumu:</strong> Ödemeniz başarıyla alınmıştır." : ""}</div>
-      <p style="color:#475467;line-height:1.7;">${paid ? "Siparişiniz ekibimiz tarafından özenle hazırlanacaktır. Teslimat sürecindeki gelişmeleri e-posta ile paylaşacağız." : "Siparişinizin güncel durumunu hesabınızdaki Siparişlerim bölümünden takip edebilirsiniz. Hazırlık ve teslimat sürecindeki gelişmeleri e-posta ile paylaşacağız."}</p>
-      <p style="color:#475467;line-height:1.7;">Sorularınız veya siparişinizle ilgili talepleriniz için hesabınızdaki Mesajlarım bölümünden destek ekibimize ulaşabilirsiniz.</p>
-      <p style="color:#475467;line-height:1.7;">Saygılarımızla,<br><strong>${escapeHtml(brand.brandName)} Müşteri Deneyimi Ekibi</strong></p>
-    `
-  } else if (row.type === "order_cancelled" || row.type === "order_status_updated") {
-    const cancelled = row.type === "order_cancelled"
-    const states: Record<string, string> = { awaiting_payment: "Ödeme bekleniyor", processing: "Sipariş hazırlanıyor", completed: "Sipariş tamamlandı", cancelled: "Sipariş iptal edildi", not_fulfilled: "Hazırlık bekleniyor", preparing: "Hazırlanıyor", delivery_scheduled: "Teslimat planlandı", shipped: "Kargoya verildi / Yolda", delivered: "Teslim edildi" }
-    const payments: Record<string, string> = { paid: "Ödeme alındı", partially_refunded: "Kısmi iade ödeme kuruluşu tarafından onaylandı", refunded: "İade ödeme kuruluşu tarafından onaylandı", refund_pending: "İade sonucu bekleniyor" }
-    const paymentText = payments[String(row.payload.payment_status)]
-    const trackingUrl = String(row.payload.tracking_url || "")
-    innerHtml = `<h2 style="color:#172033;margin:0 0 20px;">${cancelled ? "Siparişiniz iptal edildi" : "Siparişinizle ilgili yeni bir gelişme var"}</h2>
-      <p style="color:#475467;line-height:1.7;">Değerli Müşterimiz,</p>
-      <p style="color:#475467;line-height:1.7;"><strong>${escapeHtml(row.payload.order_id)}</strong> numaralı siparişiniz ${cancelled ? "iptal edilmiştir. Varsa ödeme iadenizin güncel durumunu hesabınızdan takip edebilirsiniz." : "için yeni bir güncelleme bulunmaktadır."}</p>
-      ${paymentText ? `<p style="color:#475467;line-height:1.7;"><strong>Ödeme durumu:</strong> ${escapeHtml(paymentText)}${["refunded", "partially_refunded"].includes(String(row.payload.payment_status)) ? ". Tutarın kartınıza yansıması bankanızın işlem süresine bağlıdır." : ""}</p>` : ""}
-      ${cancelled ? "" : `<div style="padding:18px;border:1px solid #e5e7eb;border-radius:10px;background:#f8fafc;color:#172033;line-height:1.7;"><strong>Sipariş:</strong> ${escapeHtml(states[String(row.payload.status)] || "Güncellendi")}<br><strong>Teslimat:</strong> ${escapeHtml(states[String(row.payload.fulfillment_status)] || "Güncellendi")}${row.payload.carrier ? `<br><strong>Teslimat firması:</strong> ${escapeHtml(row.payload.carrier)}` : ""}${row.payload.tracking_number ? `<br><strong>Takip numarası:</strong> ${escapeHtml(row.payload.tracking_number)}` : ""}</div>`}
-      ${/^https:\/\//i.test(trackingUrl) && !cancelled ? `<p><a href="${escapeHtml(trackingUrl)}" style="color:${escapeHtml(brand.primaryColor)};font-weight:bold;">Teslimatı takip edin</a></p>` : ""}
-      <p style="color:#475467;line-height:1.7;">Siparişinizle ilgili sorularınız için Mesajlarım bölümünden ekibimize ulaşabilirsiniz.</p>
-      <p style="color:#475467;line-height:1.7;">Saygılarımızla,<br><strong>${escapeHtml(brand.brandName)} Müşteri Deneyimi Ekibi</strong></p>`
-  } else {
-    innerHtml = `<h2 style="color:#172033;">${escapeHtml(row.subject)}</h2><p style="color:#475467;line-height:1.7;">Hesabınızdaki güncel bilgileri kontrol edebilirsiniz.</p>`
+    const validLink = /^https?:\/\//i.test(verificationUrl)
+    return renderBrandedEmail({
+      brand,
+      category: "Üyelik Doğrulama",
+      title: "E-posta adresinizi doğrulayın",
+      preheader: `${brand.brandName} üyeliğinizi etkinleştirmek için e-posta adresinizi doğrulayın.`,
+      greeting: "Değerli Müşterimiz,",
+      intro: `${safeBrand} ailesine hoş geldiniz. Hesabınızı güvenle etkinleştirmek ve siparişlerinizi kolayca takip edebilmek için aşağıdaki butona tıklayarak e-posta adresinizi doğrulayabilirsiniz.`,
+      cta: validLink ? { label: "E-Posta Adresimi Doğrula", href: verificationUrl } : undefined,
+      note: "Bu doğrulama bağlantısı güvenlik nedeniyle 24 saat boyunca geçerlidir. Eğer bu kaydı siz oluşturmadıysanız bu e-postayı güvenle yok sayabilirsiniz.",
+    })
   }
 
-  return `
-    <div style="font-family:Arial,Helvetica,sans-serif;max-width:680px;margin:0 auto;background:#f4f6f8;padding:32px 18px;">
-      <div style="height:5px;background:${escapeHtml(brand.primaryColor)};border-radius:16px 16px 0 0;"></div>
-      <div style="background:#ffffff;border:1px solid #e7e9ee;border-top:0;border-radius:0 0 16px 16px;overflow:hidden;box-shadow:0 12px 32px rgba(15,23,42,.08);">
-        <div style="padding:30px 34px;text-align:center;border-bottom:1px solid #eceff3;background:#ffffff;">
-          <a href="${escapeHtml(brand.websiteUrl)}" style="display:inline-block;text-decoration:none;">
-            <img src="${escapeHtml(brand.logoUrl)}" alt="${escapeHtml(brand.brandName)}" style="display:block;max-width:255px;max-height:72px;width:auto;height:auto;margin:0 auto;" />
-          </a>
-        </div>
-        <div style="padding:34px;">
-          ${innerHtml}
-        </div>
-        <div style="background:${escapeHtml(brand.primaryColor)};padding:24px 28px;text-align:center;font-size:12px;color:#ffffff;">
-          <p style="margin:0;line-height:1.6;font-weight:600;">${escapeHtml(brand.brandName)} · Profesyonel destek, güvenilir hizmet</p>
-          <p style="margin:7px 0 0;line-height:1.6;color:rgba(255,255,255,.9);">© ${new Date().getFullYear()} ${escapeHtml(brand.companyName)}. Tüm hakları saklıdır.</p>
-          <p style="margin:7px 0 0;"><a href="mailto:${escapeHtml(brand.contactEmail)}" style="color:#ffffff;text-decoration:underline;">${escapeHtml(brand.contactEmail)}</a></p>
-        </div>
-      </div>
-    </div>
-  `
+  if (row.type === "password_reset") {
+    const resetUrl = String(row.payload.reset_url || "")
+    const validLink = /^https?:\/\//i.test(resetUrl)
+    return renderBrandedEmail({
+      brand,
+      category: "Hesap Güvenliği",
+      title: "Şifre yenileme talebiniz",
+      preheader: `${brand.brandName} hesabınız için şifre sıfırlama bağlantınız hazır.`,
+      greeting: "Değerli Müşterimiz,",
+      intro: `${safeBrand} hesabınız için bir şifre yenileme talebi aldık. Yeni şifrenizi belirlemek için aşağıdaki bağlantıyı kullanabilirsiniz.`,
+      cta: validLink ? { label: "Şifremi Yenile", href: resetUrl } : undefined,
+      note: "Bu bağlantı güvenlik amacıyla 30 dakika geçerlidir. Talebi siz oluşturmadıysanız herhangi bir işlem yapmanıza gerek yoktur; mevcut şifreniz güvenle korunmaya devam eder.",
+    })
+  }
+
+  if (row.type === "account_welcome") {
+    const firstName = String(row.payload.first_name || "").trim()
+    return renderBrandedEmail({
+      brand,
+      category: "Hoş Geldiniz",
+      title: firstName ? `Aramıza hoş geldiniz, ${firstName}` : "Aramıza hoş geldiniz",
+      preheader: `${brand.brandName} hesabınız başarıyla doğrulandı.`,
+      greeting: firstName ? `Merhaba ${firstName},` : "Değerli Müşterimiz,",
+      intro: `${safeBrand} hesabınız başarıyla doğrulandı. Artık ev dekorasyonu, sofra ve ev tekstili koleksiyonlarımızı keşfedebilir; hesabınız üzerinden siparişlerinizi, favorilerinizi ve teslimat adreslerinizi kolayca yönetebilirsiniz.`,
+      cta: { label: "Koleksiyonları Keşfet", href: baseUrl },
+    })
+  }
+
+  if (row.type === "password_changed") {
+    return renderBrandedEmail({
+      brand,
+      category: "Hesap Güvenliği",
+      title: "Hesap şifreniz güncellendi",
+      preheader: `${brand.brandName} hesabınızın şifresi başarıyla değiştirildi.`,
+      greeting: "Değerli Müşterimiz,",
+      intro: `${safeBrand} hesabınızın şifresi başarıyla güncellendi. Hesabınıza yeni şifrenizle güvenle giriş yapabilirsiniz.`,
+      cta: { label: "Hesabıma Git", href: `${baseUrl}/hesabim` },
+      note: "Bu değişikliği siz gerçekleştirmediyseniz lütfen vakit kaybetmeden Müşteri Deneyimi Ekibimizle iletişime geçin.",
+    })
+  }
+
+  if (row.type === "order_created") {
+    const orderId = String(row.payload.order_id || "")
+    const paid = row.payload.payment_status === "paid"
+    const total = new Intl.NumberFormat("tr-TR", {
+      style: "currency",
+      currency: "TRY",
+    }).format(Number(row.payload.total || 0) / 100)
+
+    return renderBrandedEmail({
+      brand,
+      category: "Sipariş Onayı",
+      title: "Siparişiniz başarıyla alındı",
+      preheader: `${orderId} numaralı siparişiniz alındı. Hazırlık sürecini e-posta ile paylaşacağız.`,
+      greeting: "Değerli Müşterimiz,",
+      intro: `${safeBrand}’u tercih ettiğiniz için teşekkür ederiz. <strong>${escapeEmailHtml(orderId)}</strong> numaralı siparişiniz başarıyla oluşturulmuştur. ${paid ? "Ödemeniz onaylanmış olup siparişiniz ekibimiz tarafından özenle hazırlanacaktır." : "Siparişinizin hazırlık ve teslimat sürecindeki tüm gelişmeleri sizinle e-posta üzerinden paylaşacağız."}`,
+      rows: [
+        { label: "Sipariş Numarası", value: orderId, highlight: true },
+        { label: "Sipariş Tutarı", value: total, highlight: true },
+        {
+          label: "Ödeme Durumu",
+          value: paid ? "Ödeme Onaylandı" : "İşleme Alındı",
+        },
+        { label: "Sipariş Durumu", value: "Hazırlanıyor" },
+      ],
+      cta: { label: "Siparişimi Görüntüle", href: `${baseUrl}/hesabim/siparislerim` },
+      note: "Siparişinizle ilgili her türlü soru ve talebiniz için bu e-postayı yanıtlayabilir veya hesabınızdaki Mesajlarım bölümünden bize ulaşabilirsiniz.",
+    })
+  }
+
+  if (row.type === "order_local_delivery") {
+    const orderId = String(row.payload.order_id || "")
+    const deliveryWindow = String(row.payload.delivery_window || "")
+    return renderBrandedEmail({
+      brand,
+      category: "Özel Teslimat Planı",
+      title: `${brand.brandName} teslimatınız planlandı`,
+      preheader: `${orderId} numaralı siparişiniz ${brand.brandName} teslimat ekibi tarafından ulaştırılacaktır.`,
+      greeting: "Değerli Müşterimiz,",
+      intro: `<strong>${escapeEmailHtml(orderId)}</strong> numaralı siparişiniz özenle hazırlanmış olup, <strong>${escapeEmailHtml(deliveryWindow)}</strong> ${safeBrand} teslimat ekibi tarafından teslimat adresinize bizzat ulaştırılacaktır.`,
+      rows: [
+        { label: "Sipariş Numarası", value: orderId, highlight: true },
+        { label: "Teslimat Yöntemi", value: `${brand.brandName} Özel Teslimat Ekibi` },
+        ...(deliveryWindow ? [{ label: "Planlanan Teslimat", value: deliveryWindow, highlight: true }] : []),
+      ],
+      cta: { label: "Siparişimi Görüntüle", href: `${baseUrl}/hesabim/siparislerim` },
+      note: `Teslimatınız ${safeBrand} ekibi tarafından bizzat gerçekleştirileceği için ayrıca bir kargo takip numarası bulunmamaktadır. Belirtilen zaman aralığında adresinizde bulunmanızı rica eder, adres değişikliği veya özel talepleriniz için bu e-postayı yanıtlamanızı bekleriz.`,
+    })
+  }
+
+  if (row.type === "order_shipped") {
+    const orderId = String(row.payload.order_id || "")
+    const carrier = String(row.payload.carrier || "").trim()
+    const trackingNumber = String(row.payload.tracking_number || "").trim()
+    const trackingUrl = String(row.payload.tracking_url || "").trim()
+    const hasTrackingUrl = /^https?:\/\//i.test(trackingUrl)
+
+    return renderBrandedEmail({
+      brand,
+      category: "Kargo Bildirimi",
+      title: "Siparişiniz kargoya verildi",
+      preheader: `${orderId} numaralı siparişiniz ${carrier || "kargo firması"} ile yola çıktı.`,
+      greeting: "Değerli Müşterimiz,",
+      intro: `<strong>${escapeEmailHtml(orderId)}</strong> numaralı siparişiniz özenle paketlenerek ${carrier ? `<strong>${escapeEmailHtml(carrier)}</strong>` : "kargo firmasına"} teslim edilmiştir. Paketiniz en kısa sürede teslimat adresinize ulaştırılacaktır.`,
+      rows: [
+        { label: "Sipariş Numarası", value: orderId, highlight: true },
+        { label: "Kargo Firması", value: carrier || "Belirtilmedi", highlight: true },
+        {
+          label: "Kargo Takip Numarası",
+          value: trackingNumber || "Kargo firması tarafından oluşturuluyor",
+          highlight: Boolean(trackingNumber),
+        },
+        { label: "Teslimat Durumu", value: "Kargoya Verildi / Yolda" },
+      ],
+      cta: hasTrackingUrl
+        ? { label: "Kargonuzu Takip Edin", href: trackingUrl }
+        : { label: "Siparişimi Takip Et", href: `${baseUrl}/siparis-takibi` },
+      note: "Kargo takip hareketlerinin kargo firması sistemine yansıması teslimat sonrasında birkaç saat sürebilir. Paketiniz teslim edilirken dış ambalajda görünür bir hasar varsa kargo görevlisi ile tutanak düzenlemenizi rica ederiz.",
+    })
+  }
+
+  if (row.type === "order_delivered") {
+    const orderId = String(row.payload.order_id || "")
+    return renderBrandedEmail({
+      brand,
+      category: "Teslimat Tamamlandı",
+      title: "Siparişiniz teslim edildi",
+      preheader: `${orderId} numaralı siparişinizin teslimatı tamamlandı.`,
+      greeting: "Değerli Müşterimiz,",
+      intro: `<strong>${escapeEmailHtml(orderId)}</strong> numaralı siparişinizin teslimatı başarıyla tamamlanmıştır. ${safeBrand}’u tercih ettiğiniz için teşekkür eder, ürünlerimizi güzel günlerde kullanmanızı dileriz.`,
+      rows: [
+        { label: "Sipariş Numarası", value: orderId, highlight: true },
+        { label: "Teslimat Durumu", value: "Teslim Edildi", highlight: true },
+      ],
+      cta: { label: "Sipariş Detayını Görüntüle", href: `${baseUrl}/hesabim/siparislerim` },
+      note: "Siparişinizle ilgili her türlü geri bildiriminiz veya destek talebiniz için bu e-postayı yanıtlayabilirsiniz.",
+    })
+  }
+
+  if (row.type === "invoice_issued") {
+    const orderCode = String(row.payload.order_code || row.payload.order_id || "")
+    const invoiceNumber = String(row.payload.invoice_number || "").trim()
+    const invoiceUrl = String(row.payload.invoice_url || "").trim()
+    const hasInvoiceUrl = /^https?:\/\//i.test(invoiceUrl)
+
+    return renderBrandedEmail({
+      brand,
+      category: "E-Fatura Bilgilendirmesi",
+      title: "Siparişinize ait e-faturanız hazır",
+      preheader: `${orderCode} numaralı siparişinizin e-faturası oluşturuldu.`,
+      greeting: "Değerli Müşterimiz,",
+      intro: `<strong>${escapeEmailHtml(orderCode)}</strong> numaralı siparişinize ait e-fatura düzenlenmiştir. Aşağıdaki bağlantı üzerinden faturanızı görüntüleyebilir veya indirebilirsiniz.`,
+      rows: [
+        { label: "Sipariş Numarası", value: orderCode, highlight: true },
+        ...(invoiceNumber ? [{ label: "Fatura Numarası", value: invoiceNumber, highlight: true }] : []),
+        { label: "Belge Türü", value: "E-Fatura / E-Arşiv" },
+      ],
+      cta: hasInvoiceUrl
+        ? { label: "Faturanızı Görüntüleyin", href: invoiceUrl }
+        : { label: "Siparişlerime Git", href: `${baseUrl}/hesabim/siparislerim` },
+    })
+  }
+
+  if (row.type === "product_question_received" || row.type === "product_question_answered") {
+    const answered = row.type === "product_question_answered"
+    const customerName = String(row.payload.name || "").trim()
+    const productTitle = String(row.payload.product_title || "")
+    const productHandle = String(row.payload.product_handle || "")
+    const productUrl = productHandle
+      ? `${baseUrl}/urunler/${encodeURIComponent(productHandle)}`
+      : ""
+
+    return renderBrandedEmail({
+      brand,
+      category: answered ? "Ürün Sorusu Yanıtı" : "Ürün Sorunuz Alındı",
+      title: answered ? "Ürün sorunuz yanıtlandı" : "Ürün sorunuzu aldık",
+      preheader: answered
+        ? `${productTitle} hakkındaki sorunuz ekibimiz tarafından yanıtlandı.`
+        : `${productTitle} hakkındaki sorunuz ekibimize ulaştı.`,
+      greeting: customerName ? `Merhaba ${customerName},` : "Değerli Müşterimiz,",
+      intro: answered
+        ? `<strong>${escapeEmailHtml(productTitle)}</strong> hakkındaki sorunuz uzman ekibimiz tarafından yanıtlandı.`
+        : `<strong>${escapeEmailHtml(productTitle)}</strong> hakkındaki sorunuz ekibimize ulaştı. En kısa sürede inceleyerek sizi bilgilendireceğiz.`,
+      extraHtml:
+        renderEmailMessageBox("Sorunuz", String(row.payload.message || ""), undefined, true) +
+        (answered
+          ? renderEmailMessageBox(
+              `${brand.brandName} Yanıtı`,
+              String(row.payload.answer || ""),
+              brand.primaryColor
+            )
+          : ""),
+      cta: productUrl ? { label: "Ürünü İncele", href: productUrl } : undefined,
+    })
+  }
+
+  if (row.type === "contact_message_admin") {
+    return renderBrandedEmail({
+      brand,
+      category: "Yönetim Bildirimi",
+      title: "Yeni iletişim talebi",
+      preheader: `${String(row.payload.name || "")} tarafından yeni bir iletişim talebi oluşturuldu.`,
+      intro: "Mağaza iletişim kanalı üzerinden yeni bir müşteri talebi alındı.",
+      rows: [
+        { label: "Gönderen", value: String(row.payload.name || "Belirtilmedi"), highlight: true },
+        { label: "E-posta", value: String(row.payload.email || "-") },
+        { label: "Telefon", value: String(row.payload.phone || "Belirtilmedi") },
+        { label: "Konu", value: String(row.payload.contact_subject || "Genel İletişim") },
+        ...(row.payload.order_no
+          ? [{ label: "Sipariş No", value: String(row.payload.order_no), highlight: true }]
+          : []),
+      ],
+      extraHtml: renderEmailMessageBox(
+        "Müşteri Mesajı",
+        String(row.payload.message || ""),
+        brand.primaryColor
+      ),
+      cta: { label: "Admin Panelinde Yanıtla", href: `${baseUrl}/admin/iletisim` },
+      showSignoff: false,
+      isAdmin: true,
+    })
+  }
+
+  if (row.type === "customer_registered_admin") {
+    return renderBrandedEmail({
+      brand,
+      category: "Yönetim Bildirimi",
+      title: "Yeni müşteri kaydı",
+      preheader: `${String(row.payload.email || "")} mağazanıza üye oldu.`,
+      intro: "Mağazanızda yeni bir müşteri hesabı oluşturuldu.",
+      rows: [
+        { label: "Müşteri", value: String(row.payload.name || "Belirtilmedi"), highlight: true },
+        { label: "E-posta", value: String(row.payload.email || "-") },
+        { label: "Telefon", value: String(row.payload.phone || "Belirtilmedi") },
+      ],
+      cta: { label: "Kullanıcıları Görüntüle", href: `${baseUrl}/admin/kullanicilar` },
+      showSignoff: false,
+      isAdmin: true,
+    })
+  }
+
+  if (row.type === "return_requested_admin") {
+    return renderBrandedEmail({
+      brand,
+      category: "Yönetim Bildirimi",
+      title: "Yeni iade talebi",
+      preheader: `${String(row.payload.order_id || "")} numaralı sipariş için yeni iade talebi açıldı.`,
+      intro: "Bir müşteri tarafından yeni iade talebi oluşturuldu.",
+      rows: [
+        { label: "Sipariş Numarası", value: String(row.payload.order_id || "-"), highlight: true },
+        { label: "Müşteri E-postası", value: String(row.payload.email || "-") },
+        { label: "İade Nedeni", value: String(row.payload.reason || "-") },
+      ],
+      extraHtml: row.payload.note
+        ? renderEmailMessageBox("Müşteri Notu", String(row.payload.note), brand.primaryColor)
+        : undefined,
+      cta: { label: "İade Taleplerini İncele", href: `${baseUrl}/admin/iadeler` },
+      showSignoff: false,
+      isAdmin: true,
+    })
+  }
+
+  if (row.type === "contact_message_received") {
+    const customerName = String(row.payload.name || "").trim()
+    const contactSubject = String(row.payload.contact_subject || "Genel İletişim")
+    return renderBrandedEmail({
+      brand,
+      category: "İletişim Talebiniz",
+      title: row.payload.product_question_id ? "Sorunuzu aldık" : "Mesajınızı aldık",
+      preheader: `“${contactSubject}” konulu talebiniz ekibimize ulaştı.`,
+      greeting: customerName ? `Merhaba ${customerName},` : "Değerli Müşterimiz,",
+      intro: `Bizimle iletişime geçtiğiniz için teşekkür ederiz. <strong>“${escapeEmailHtml(contactSubject)}”</strong> konulu talebiniz ekibimize ulaştı. En kısa sürede inceleyerek size dönüş yapacağız.`,
+      rows: [
+        { label: "Konu", value: contactSubject, highlight: true },
+        ...(row.payload.order_no
+          ? [{ label: "Sipariş Numarası", value: String(row.payload.order_no), highlight: true }]
+          : []),
+      ],
+      extraHtml: renderEmailMessageBox(
+        "İlettiğiniz Mesaj",
+        String(row.payload.message || ""),
+        brand.primaryColor
+      ),
+    })
+  }
+
+  if (row.type === "contact_reply_customer" || row.type === "contact_reply_admin") {
+    const initiatedByAdmin = Boolean(row.payload.initiated_by_admin)
+    const customerName = String(row.payload.name || "").trim()
+    const contactSubject = String(row.payload.contact_subject || "İletişim Talebi")
+    const messageId = row.payload.message_id ? String(row.payload.message_id) : ""
+    const threadUrl = messageId
+      ? `${baseUrl}/hesabim/mesajlarim?${row.payload.product_question_id ? "tab=questions&" : ""}talep=${encodeURIComponent(messageId)}`
+      : ""
+
+    return renderBrandedEmail({
+      brand,
+      category: "Müşteri Destek Ekibi",
+      title: initiatedByAdmin ? `${brand.brandName}’dan yeni mesajınız var` : "Talebiniz yanıtlandı",
+      preheader: `${brand.brandName} Müşteri Deneyimi Ekibi size bir yanıt gönderdi.`,
+      greeting: customerName ? `Merhaba ${customerName},` : "Değerli Müşterimiz,",
+      intro: initiatedByAdmin
+        ? "Ekibimizin sizin için ilettiği mesajı aşağıda bulabilirsiniz."
+        : "Bizimle iletişime geçtiğiniz için teşekkür ederiz. Ekibimizin yanıtını aşağıda bulabilirsiniz.",
+      rows: [
+        { label: "Konu", value: contactSubject, highlight: true },
+        ...(row.payload.order_no
+          ? [{ label: "Sipariş Numarası", value: String(row.payload.order_no), highlight: true }]
+          : []),
+      ],
+      extraHtml:
+        renderEmailMessageBox(
+          `${brand.brandName} Yanıtı`,
+          String(row.payload.reply || ""),
+          brand.primaryColor
+        ) +
+        (initiatedByAdmin || !row.payload.message
+          ? ""
+          : renderEmailMessageBox(
+              "Gönderdiğiniz Mesaj",
+              String(row.payload.message),
+              undefined,
+              true
+            )),
+      cta: threadUrl ? { label: "Yazışmayı Görüntüle ve Yanıtla", href: threadUrl } : undefined,
+      note: "Başka bir konuda desteğe ihtiyaç duyarsanız bu e-postayı yanıtlayarak bize dilediğiniz zaman ulaşabilirsiniz.",
+    })
+  }
+
+  if (row.type === "order_cancelled" || row.type === "order_status_updated") {
+    const cancelled = row.type === "order_cancelled"
+    const orderId = String(row.payload.order_id || "")
+    const states: Record<string, string> = {
+      awaiting_payment: "Ödeme bekleniyor",
+      processing: "Sipariş hazırlanıyor",
+      completed: "Sipariş tamamlandı",
+      cancelled: "Sipariş iptal edildi",
+      not_fulfilled: "Hazırlık bekleniyor",
+      preparing: "Hazırlanıyor",
+      delivery_scheduled: "Teslimat planlandı",
+      shipped: "Kargoya verildi / Yolda",
+      delivered: "Teslim edildi",
+    }
+    const payments: Record<string, string> = {
+      paid: "Ödeme alındı",
+      partially_refunded: "Kısmi iade onaylandı",
+      refunded: "İade onaylandı",
+      refund_pending: "İade işlemi sürüyor",
+    }
+    const paymentKey = String(row.payload.payment_status || "")
+    const paymentText = payments[paymentKey] || ""
+    const trackingUrl = String(row.payload.tracking_url || "").trim()
+    const hasTrackingUrl = /^https?:\/\//i.test(trackingUrl) && !cancelled
+    const refundNote = ["refunded", "partially_refunded"].includes(paymentKey)
+      ? "İade tutarının kartınıza yansıma süresi bankanızın işlem politikalarına göre değişiklik gösterebilir."
+      : undefined
+
+    return renderBrandedEmail({
+      brand,
+      category: cancelled ? "Sipariş İptali" : "Sipariş Güncellemesi",
+      title: cancelled ? "Siparişiniz iptal edildi" : "Sipariş durumunuz güncellendi",
+      preheader: `${orderId} numaralı siparişinizle ilgili güncel bilgilendirme.`,
+      greeting: "Değerli Müşterimiz,",
+      intro: cancelled
+        ? `<strong>${escapeEmailHtml(orderId)}</strong> numaralı siparişiniz iptal edilmiştir. Varsa ödeme iadenizin güncel durumunu hesabınız üzerinden takip edebilirsiniz.`
+        : `<strong>${escapeEmailHtml(orderId)}</strong> numaralı siparişinizle ilgili yeni bir güncelleme bulunmaktadır.`,
+      rows: [
+        { label: "Sipariş Numarası", value: orderId, highlight: true },
+        ...(!cancelled
+          ? [
+              {
+                label: "Sipariş Durumu",
+                value: states[String(row.payload.status)] || "Güncellendi",
+                highlight: true,
+              },
+              {
+                label: "Teslimat Durumu",
+                value: states[String(row.payload.fulfillment_status)] || "Güncellendi",
+              },
+            ]
+          : [{ label: "Sipariş Durumu", value: "İptal Edildi", highlight: true }]),
+        ...(paymentText ? [{ label: "Ödeme Durumu", value: paymentText }] : []),
+        ...(row.payload.carrier && !cancelled
+          ? [{ label: "Teslimat Firması", value: String(row.payload.carrier) }]
+          : []),
+        ...(row.payload.tracking_number && !cancelled
+          ? [{ label: "Takip Numarası", value: String(row.payload.tracking_number), highlight: true }]
+          : []),
+      ],
+      cta: hasTrackingUrl
+        ? { label: "Teslimatı Takip Et", href: trackingUrl }
+        : { label: "Siparişimi Görüntüle", href: `${baseUrl}/hesabim/siparislerim` },
+      note: refundNote,
+    })
+  }
+
+  return renderBrandedEmail({
+    brand,
+    category: "Bilgilendirme",
+    title: row.subject || `${brand.brandName} Bilgilendirmesi`,
+    greeting: "Değerli Müşterimiz,",
+    intro: "Hesabınızdaki güncel bilgileri aşağıdaki bağlantı üzerinden görüntüleyebilirsiniz.",
+    cta: { label: "Hesabıma Git", href: `${baseUrl}/hesabim` },
+  })
 }
 
 export async function processNotificationOutbox(

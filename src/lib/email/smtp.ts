@@ -1,16 +1,8 @@
 import nodemailer from "nodemailer"
 import { getEmailBrandSettings } from "./brand-settings"
+import { renderBrandedEmail, renderEmailMessageBox } from "./layout"
 import { query } from "@lib/admin/db"
 import { decryptSettings } from "@lib/security/encrypted-settings"
-
-function escapeHtml(value: unknown) {
-  return String(value ?? "")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#039;")
-}
 
 function smtpConnectionOptions(settings: { host: string; port?: string | number; secure?: boolean }) {
   const port = Number(settings.port || 587)
@@ -99,26 +91,28 @@ export async function sendContactNotificationEmail(data: {
     const { transporter, settings } = configured
     const brand = await getEmailBrandSettings()
 
-    const safeName = escapeHtml(data.name)
-    const safeEmail = escapeHtml(data.email)
-    const safePhone = escapeHtml(data.phone || "Belirtilmedi")
-    const safeSubject = escapeHtml(data.subject || "Genel")
-    const safeOrderNo = escapeHtml(data.order_no || "")
-    const safeMessage = escapeHtml(data.message)
-    const htmlContent = `
-      <div style="font-family: Arial, sans-serif; color: #333; max-width: 600px; margin: 0 auto; border: 1px solid #eee; padding: 20px; border-radius: 10px;">
-        <h2 style="color: #C98484; border-b: 2px solid #C98484; padding-bottom: 10px;">Yeni İletişim Formu Mesajı</h2>
-        <p><strong>Gönderen:</strong> ${safeName} (&lt;${safeEmail}&gt;)</p>
-        <p><strong>Telefon:</strong> ${safePhone}</p>
-        <p><strong>Konu:</strong> ${safeSubject}</p>
-        ${safeOrderNo ? `<p><strong>Sipariş No:</strong> ${safeOrderNo}</p>` : ''}
-        <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
-        <p><strong>Mesaj:</strong></p>
-        <div style="background-color: #f9f9f9; padding: 15px; border-radius: 5px; white-space: pre-wrap;">${safeMessage}</div>
-        <br />
-        <small style="color: #888;">Bu e-posta ${escapeHtml(brand.brandName)} İletişim Formu üzerinden otomatik gönderilmiştir.</small>
-      </div>
-    `
+    const htmlContent = renderBrandedEmail({
+      brand,
+      category: "İletişim Formu",
+      title: "Yeni iletişim formu mesajı",
+      preheader: `${data.name} tarafından yeni bir iletişim mesajı gönderildi.`,
+      intro: "Web sitenizdeki iletişim formu üzerinden yeni bir müşteri mesajı alındı.",
+      rows: [
+        { label: "Gönderen", value: data.name, highlight: true },
+        { label: "E-posta", value: data.email },
+        { label: "Telefon", value: data.phone || "Belirtilmedi" },
+        { label: "Konu", value: data.subject || "Genel İletişim" },
+        ...(data.order_no ? [{ label: "Sipariş No", value: data.order_no, highlight: true }] : []),
+      ],
+      extraHtml: renderEmailMessageBox("Müşteri Mesajı", data.message, brand.primaryColor),
+      cta: {
+        label: "Admin Panelinde Görüntüle",
+        href: `${brand.websiteUrl.replace(/\/$/, "")}/admin/iletisim`,
+      },
+      note: "Bu bildirim iletişim formu üzerinden otomatik olarak oluşturulmuştur.",
+      showSignoff: false,
+      isAdmin: true,
+    })
 
     await transporter.sendMail({
       from: { name: brand.brandName, address: settings.from_email || settings.user || "" },

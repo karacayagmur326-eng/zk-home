@@ -17,9 +17,14 @@ export type EmailBrandSettings = {
 
 function absoluteAssetUrl(value: unknown, baseUrl: string) {
   const candidate = String(value || "").trim()
+  // Email clients (Outlook, Gmail, Apple Mail, Yandex, etc.) block or strip SVG images.
+  // Always serve the crisp raster PNG logo when the configured asset is an SVG or missing.
+  if (!candidate || /\.svg(?:\?.*)?$/i.test(candidate)) {
+    return `${baseUrl}/brand/zkhome-logo-email.png`
+  }
   if (/^https:\/\//i.test(candidate)) return candidate
   if (candidate.startsWith("/")) return `${baseUrl}${candidate}`
-  return `${baseUrl}/brand/placeholder.svg`
+  return `${baseUrl}/brand/zkhome-logo-email.png`
 }
 
 export async function getEmailBrandSettings(): Promise<EmailBrandSettings> {
@@ -47,17 +52,17 @@ export async function getEmailBrandSettings(): Promise<EmailBrandSettings> {
   )
 
   return {
-    brandName: String(contact.brand_name || theme.logo_text || "Mağaza"),
-    companyName: String(contact.company_name || contact.brand_name || theme.logo_text || ""),
+    brandName: String(contact.brand_name || theme.logo_text || "ZK Home"),
+    companyName: String(contact.company_name || contact.brand_name || theme.logo_text || "ZK Home"),
     logoUrl: absoluteAssetUrl(
       theme.header_logo_url || theme.admin_logo_url,
       baseUrl
     ),
     websiteUrl: String(contact.website || baseUrl),
-    contactEmail,
+    contactEmail: contactEmail || "info@zk-home.com",
     adminEmail,
     adminEmails,
-    replyTo: contactEmail,
+    replyTo: contactEmail || "info@zk-home.com",
     primaryColor: String(theme.primary_color || "#C98484"),
   }
 }
