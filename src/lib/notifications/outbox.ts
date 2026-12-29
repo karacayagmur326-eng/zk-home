@@ -11,6 +11,7 @@ import {
   renderBrandedEmail,
   renderEmailMessageBox,
 } from "@lib/email/layout"
+import { formatOrderCode } from "@lib/util/order-code"
 
 type OutboxRow = {
   id: string
@@ -19,6 +20,7 @@ type OutboxRow = {
   subject: string
   payload: Record<string, unknown>
   attempts: number
+  created_at?: string | Date
 }
 
 type OutboxProcessResult = {
@@ -41,6 +43,8 @@ const ADMIN_COPY_TYPES = new Set([
 function emailHtml(row: OutboxRow, brand: EmailBrandSettings) {
   const baseUrl = brand.websiteUrl.replace(/\/$/, "")
   const safeBrand = escapeEmailHtml(brand.brandName)
+  const orderDate = (row.payload.order_created_at as string | Date | undefined) || row.created_at
+  const orderCode = formatOrderCode(row.payload.order_code || row.payload.order_id, orderDate)
 
   if (row.type === "email_verification") {
     const verificationUrl = String(row.payload.verification_url || "")
@@ -48,7 +52,7 @@ function emailHtml(row: OutboxRow, brand: EmailBrandSettings) {
     return renderBrandedEmail({
       brand,
       category: "Üyelik Doğrulama",
-      title: "E-posta adresinizi doğrulayın",
+      title: "E-Posta Adresinizi Doğrulayın",
       preheader: `${brand.brandName} üyeliğinizi etkinleştirmek için e-posta adresinizi doğrulayın.`,
       greeting: "Değerli Müşterimiz,",
       intro: `${safeBrand} ailesine hoş geldiniz. Hesabınızı güvenle etkinleştirmek ve siparişlerinizi kolayca takip edebilmek için aşağıdaki butona tıklayarak e-posta adresinizi doğrulayabilirsiniz.`,
@@ -63,7 +67,7 @@ function emailHtml(row: OutboxRow, brand: EmailBrandSettings) {
     return renderBrandedEmail({
       brand,
       category: "Hesap Güvenliği",
-      title: "Şifre yenileme talebiniz",
+      title: "Şifre Yenileme Talebiniz",
       preheader: `${brand.brandName} hesabınız için şifre sıfırlama bağlantınız hazır.`,
       greeting: "Değerli Müşterimiz,",
       intro: `${safeBrand} hesabınız için bir şifre yenileme talebi aldık. Yeni şifrenizi belirlemek için aşağıdaki bağlantıyı kullanabilirsiniz.`,
@@ -77,10 +81,10 @@ function emailHtml(row: OutboxRow, brand: EmailBrandSettings) {
     return renderBrandedEmail({
       brand,
       category: "Hoş Geldiniz",
-      title: firstName ? `Aramıza hoş geldiniz, ${firstName}` : "Aramıza hoş geldiniz",
+      title: firstName ? `Aramıza Hoş Geldiniz, ${firstName}` : "Aramıza Hoş Geldiniz",
       preheader: `${brand.brandName} hesabınız başarıyla doğrulandı.`,
       greeting: firstName ? `Merhaba ${firstName},` : "Değerli Müşterimiz,",
-      intro: `${safeBrand} hesabınız başarıyla doğrulandı. Artık ev dekorasyonu, sofra ve ev tekstili koleksiyonlarımızı keşfedebilir; hesabınız üzerinden siparişlerinizi, favorilerinizi ve teslimat adreslerinizi kolayca yönetebilirsiniz.`,
+      intro: `${safeBrand} hesabınız başarıyla doğrulandı. Ev dekorasyonu, sofra ve ev tekstili koleksiyonlarımızı keşfedebilir; hesabınız üzerinden siparişlerinizi, favorilerinizi ve teslimat adreslerinizi kolayca yönetebilirsiniz.`,
       cta: { label: "Koleksiyonları Keşfet", href: baseUrl },
     })
   }
@@ -89,7 +93,7 @@ function emailHtml(row: OutboxRow, brand: EmailBrandSettings) {
     return renderBrandedEmail({
       brand,
       category: "Hesap Güvenliği",
-      title: "Hesap şifreniz güncellendi",
+      title: "Hesap Şifreniz Güncellendi",
       preheader: `${brand.brandName} hesabınızın şifresi başarıyla değiştirildi.`,
       greeting: "Değerli Müşterimiz,",
       intro: `${safeBrand} hesabınızın şifresi başarıyla güncellendi. Hesabınıza yeni şifrenizle güvenle giriş yapabilirsiniz.`,
@@ -99,7 +103,6 @@ function emailHtml(row: OutboxRow, brand: EmailBrandSettings) {
   }
 
   if (row.type === "order_created") {
-    const orderId = String(row.payload.order_id || "")
     const paid = row.payload.payment_status === "paid"
     const total = new Intl.NumberFormat("tr-TR", {
       style: "currency",
@@ -109,12 +112,12 @@ function emailHtml(row: OutboxRow, brand: EmailBrandSettings) {
     return renderBrandedEmail({
       brand,
       category: "Sipariş Onayı",
-      title: "Siparişiniz başarıyla alındı",
-      preheader: `${orderId} numaralı siparişiniz alındı. Hazırlık sürecini e-posta ile paylaşacağız.`,
+      title: "Siparişiniz Başarıyla Alındı",
+      preheader: `${orderCode} numaralı siparişiniz alındı. Hazırlık sürecini e-posta ile paylaşacağız.`,
       greeting: "Değerli Müşterimiz,",
-      intro: `${safeBrand}’u tercih ettiğiniz için teşekkür ederiz. <strong>${escapeEmailHtml(orderId)}</strong> numaralı siparişiniz başarıyla oluşturulmuştur. ${paid ? "Ödemeniz onaylanmış olup siparişiniz ekibimiz tarafından özenle hazırlanacaktır." : "Siparişinizin hazırlık ve teslimat sürecindeki tüm gelişmeleri sizinle e-posta üzerinden paylaşacağız."}`,
+      intro: `${safeBrand}’u tercih ettiğiniz için teşekkür ederiz. <strong>${escapeEmailHtml(orderCode)}</strong> numaralı siparişiniz başarıyla oluşturulmuştur. ${paid ? "Ödemeniz onaylanmış olup siparişiniz ekibimiz tarafından özenle hazırlanacaktır." : "Siparişinizin hazırlık ve teslimat sürecindeki tüm gelişmeleri sizinle e-posta üzerinden paylaşacağız."}`,
       rows: [
-        { label: "Sipariş Numarası", value: orderId, highlight: true },
+        { label: "Sipariş Numarası", value: orderCode, highlight: true, mono: true },
         { label: "Sipariş Tutarı", value: total, highlight: true },
         {
           label: "Ödeme Durumu",
@@ -128,17 +131,16 @@ function emailHtml(row: OutboxRow, brand: EmailBrandSettings) {
   }
 
   if (row.type === "order_local_delivery") {
-    const orderId = String(row.payload.order_id || "")
     const deliveryWindow = String(row.payload.delivery_window || "")
     return renderBrandedEmail({
       brand,
       category: "Özel Teslimat Planı",
-      title: `${brand.brandName} teslimatınız planlandı`,
-      preheader: `${orderId} numaralı siparişiniz ${brand.brandName} teslimat ekibi tarafından ulaştırılacaktır.`,
+      title: `${brand.brandName} Teslimatınız Planlandı`,
+      preheader: `${orderCode} numaralı siparişiniz ${brand.brandName} teslimat ekibi tarafından ulaştırılacaktır.`,
       greeting: "Değerli Müşterimiz,",
-      intro: `<strong>${escapeEmailHtml(orderId)}</strong> numaralı siparişiniz özenle hazırlanmış olup, <strong>${escapeEmailHtml(deliveryWindow)}</strong> ${safeBrand} teslimat ekibi tarafından teslimat adresinize bizzat ulaştırılacaktır.`,
+      intro: `<strong>${escapeEmailHtml(orderCode)}</strong> numaralı siparişiniz özenle hazırlanmış olup, <strong>${escapeEmailHtml(deliveryWindow)}</strong> ${safeBrand} teslimat ekibi tarafından teslimat adresinize bizzat ulaştırılacaktır.`,
       rows: [
-        { label: "Sipariş Numarası", value: orderId, highlight: true },
+        { label: "Sipariş Numarası", value: orderCode, highlight: true, mono: true },
         { label: "Teslimat Yöntemi", value: `${brand.brandName} Özel Teslimat Ekibi` },
         ...(deliveryWindow ? [{ label: "Planlanan Teslimat", value: deliveryWindow, highlight: true }] : []),
       ],
@@ -148,7 +150,6 @@ function emailHtml(row: OutboxRow, brand: EmailBrandSettings) {
   }
 
   if (row.type === "order_shipped") {
-    const orderId = String(row.payload.order_id || "")
     const carrier = String(row.payload.carrier || "").trim()
     const trackingNumber = String(row.payload.tracking_number || "").trim()
     const trackingUrl = String(row.payload.tracking_url || "").trim()
@@ -157,17 +158,18 @@ function emailHtml(row: OutboxRow, brand: EmailBrandSettings) {
     return renderBrandedEmail({
       brand,
       category: "Kargo Bildirimi",
-      title: "Siparişiniz kargoya verildi",
-      preheader: `${orderId} numaralı siparişiniz ${carrier || "kargo firması"} ile yola çıktı.`,
+      title: "Siparişiniz Kargoya Verildi",
+      preheader: `${orderCode} numaralı siparişiniz ${carrier || "kargo firması"} ile yola çıktı.`,
       greeting: "Değerli Müşterimiz,",
-      intro: `<strong>${escapeEmailHtml(orderId)}</strong> numaralı siparişiniz özenle paketlenerek ${carrier ? `<strong>${escapeEmailHtml(carrier)}</strong>` : "kargo firmasına"} teslim edilmiştir. Paketiniz en kısa sürede teslimat adresinize ulaştırılacaktır.`,
+      intro: `<strong>${escapeEmailHtml(orderCode)}</strong> numaralı siparişiniz özenle paketlenerek ${carrier ? `<strong>${escapeEmailHtml(carrier)}</strong> firmasına` : "kargo firmasına"} teslim edilmiştir. Paketiniz en kısa sürede teslimat adresinize ulaştırılacaktır.`,
       rows: [
-        { label: "Sipariş Numarası", value: orderId, highlight: true },
-        { label: "Kargo Firması", value: carrier || "Belirtilmedi", highlight: true },
+        { label: "Sipariş Numarası", value: orderCode, highlight: true, mono: true },
+        { label: "Kargo Firması", value: carrier || "—", highlight: Boolean(carrier) },
         {
           label: "Kargo Takip Numarası",
-          value: trackingNumber || "Kargo firması tarafından oluşturuluyor",
+          value: trackingNumber || "—",
           highlight: Boolean(trackingNumber),
+          mono: Boolean(trackingNumber),
         },
         { label: "Teslimat Durumu", value: "Kargoya Verildi / Yolda" },
       ],
@@ -179,16 +181,15 @@ function emailHtml(row: OutboxRow, brand: EmailBrandSettings) {
   }
 
   if (row.type === "order_delivered") {
-    const orderId = String(row.payload.order_id || "")
     return renderBrandedEmail({
       brand,
       category: "Teslimat Tamamlandı",
-      title: "Siparişiniz teslim edildi",
-      preheader: `${orderId} numaralı siparişinizin teslimatı tamamlandı.`,
+      title: "Siparişiniz Teslim Edildi",
+      preheader: `${orderCode} numaralı siparişinizin teslimatı tamamlandı.`,
       greeting: "Değerli Müşterimiz,",
-      intro: `<strong>${escapeEmailHtml(orderId)}</strong> numaralı siparişinizin teslimatı başarıyla tamamlanmıştır. ${safeBrand}’u tercih ettiğiniz için teşekkür eder, ürünlerimizi güzel günlerde kullanmanızı dileriz.`,
+      intro: `<strong>${escapeEmailHtml(orderCode)}</strong> numaralı siparişinizin teslimatı başarıyla tamamlanmıştır. ${safeBrand}’u tercih ettiğiniz için teşekkür eder, ürünlerimizi güzel günlerde kullanmanızı dileriz.`,
       rows: [
-        { label: "Sipariş Numarası", value: orderId, highlight: true },
+        { label: "Sipariş Numarası", value: orderCode, highlight: true, mono: true },
         { label: "Teslimat Durumu", value: "Teslim Edildi", highlight: true },
       ],
       cta: { label: "Sipariş Detayını Görüntüle", href: `${baseUrl}/hesabim/siparislerim` },
@@ -197,7 +198,6 @@ function emailHtml(row: OutboxRow, brand: EmailBrandSettings) {
   }
 
   if (row.type === "invoice_issued") {
-    const orderCode = String(row.payload.order_code || row.payload.order_id || "")
     const invoiceNumber = String(row.payload.invoice_number || "").trim()
     const invoiceUrl = String(row.payload.invoice_url || "").trim()
     const hasInvoiceUrl = /^https?:\/\//i.test(invoiceUrl)
@@ -205,18 +205,32 @@ function emailHtml(row: OutboxRow, brand: EmailBrandSettings) {
     return renderBrandedEmail({
       brand,
       category: "E-Fatura Bilgilendirmesi",
-      title: "Siparişinize ait e-faturanız hazır",
+      title: "Siparişinize Ait E-Faturanız Hazır",
       preheader: `${orderCode} numaralı siparişinizin e-faturası oluşturuldu.`,
       greeting: "Değerli Müşterimiz,",
       intro: `<strong>${escapeEmailHtml(orderCode)}</strong> numaralı siparişinize ait e-fatura düzenlenmiştir. Aşağıdaki bağlantı üzerinden faturanızı görüntüleyebilir veya indirebilirsiniz.`,
       rows: [
-        { label: "Sipariş Numarası", value: orderCode, highlight: true },
-        ...(invoiceNumber ? [{ label: "Fatura Numarası", value: invoiceNumber, highlight: true }] : []),
+        { label: "Sipariş Numarası", value: orderCode, highlight: true, mono: true },
+        ...(invoiceNumber ? [{ label: "Fatura Numarası", value: invoiceNumber, highlight: true, mono: true }] : []),
         { label: "Belge Türü", value: "E-Fatura / E-Arşiv" },
       ],
       cta: hasInvoiceUrl
         ? { label: "Faturanızı Görüntüleyin", href: invoiceUrl }
         : { label: "Siparişlerime Git", href: `${baseUrl}/hesabim/siparislerim` },
+    })
+  }
+
+  if (row.type === "order_details" || row.type === "new_order_admin") {
+    const isAdminResend = row.type === "new_order_admin"
+    return renderBrandedEmail({
+      brand,
+      category: isAdminResend ? "Sipariş Bildirimi" : "Sipariş Detayları",
+      title: isAdminResend ? "Sipariş Bildirimi" : "Sipariş Detaylarınız",
+      preheader: `${orderCode} numaralı siparişinizle ilgili detaylar.`,
+      greeting: "Değerli Müşterimiz,",
+      intro: `<strong>${escapeEmailHtml(orderCode)}</strong> numaralı siparişinizin tüm detaylarına ve güncel durumuna aşağıdaki bağlantı üzerinden ulaşabilirsiniz.`,
+      rows: [{ label: "Sipariş Numarası", value: orderCode, highlight: true, mono: true }],
+      cta: { label: "Siparişimi Görüntüle", href: `${baseUrl}/hesabim/siparislerim` },
     })
   }
 
@@ -232,7 +246,7 @@ function emailHtml(row: OutboxRow, brand: EmailBrandSettings) {
     return renderBrandedEmail({
       brand,
       category: answered ? "Ürün Sorusu Yanıtı" : "Ürün Sorunuz Alındı",
-      title: answered ? "Ürün sorunuz yanıtlandı" : "Ürün sorunuzu aldık",
+      title: answered ? "Ürün Sorunuz Yanıtlandı" : "Ürün Sorunuzu Aldık",
       preheader: answered
         ? `${productTitle} hakkındaki sorunuz ekibimiz tarafından yanıtlandı.`
         : `${productTitle} hakkındaki sorunuz ekibimize ulaştı.`,
@@ -254,20 +268,19 @@ function emailHtml(row: OutboxRow, brand: EmailBrandSettings) {
   }
 
   if (row.type === "contact_message_admin") {
+    const orderNo = row.payload.order_no ? formatOrderCode(row.payload.order_no, orderDate) : ""
     return renderBrandedEmail({
       brand,
       category: "Yönetim Bildirimi",
-      title: "Yeni iletişim talebi",
+      title: "Yeni İletişim Talebi",
       preheader: `${String(row.payload.name || "")} tarafından yeni bir iletişim talebi oluşturuldu.`,
       intro: "Mağaza iletişim kanalı üzerinden yeni bir müşteri talebi alındı.",
       rows: [
         { label: "Gönderen", value: String(row.payload.name || "Belirtilmedi"), highlight: true },
-        { label: "E-posta", value: String(row.payload.email || "-") },
+        { label: "E-posta", value: String(row.payload.email || "—") },
         { label: "Telefon", value: String(row.payload.phone || "Belirtilmedi") },
         { label: "Konu", value: String(row.payload.contact_subject || "Genel İletişim") },
-        ...(row.payload.order_no
-          ? [{ label: "Sipariş No", value: String(row.payload.order_no), highlight: true }]
-          : []),
+        ...(orderNo ? [{ label: "Sipariş Numarası", value: orderNo, highlight: true, mono: true }] : []),
       ],
       extraHtml: renderEmailMessageBox(
         "Müşteri Mesajı",
@@ -284,12 +297,12 @@ function emailHtml(row: OutboxRow, brand: EmailBrandSettings) {
     return renderBrandedEmail({
       brand,
       category: "Yönetim Bildirimi",
-      title: "Yeni müşteri kaydı",
+      title: "Yeni Müşteri Kaydı",
       preheader: `${String(row.payload.email || "")} mağazanıza üye oldu.`,
       intro: "Mağazanızda yeni bir müşteri hesabı oluşturuldu.",
       rows: [
         { label: "Müşteri", value: String(row.payload.name || "Belirtilmedi"), highlight: true },
-        { label: "E-posta", value: String(row.payload.email || "-") },
+        { label: "E-posta", value: String(row.payload.email || "—") },
         { label: "Telefon", value: String(row.payload.phone || "Belirtilmedi") },
       ],
       cta: { label: "Kullanıcıları Görüntüle", href: `${baseUrl}/admin/kullanicilar` },
@@ -302,13 +315,13 @@ function emailHtml(row: OutboxRow, brand: EmailBrandSettings) {
     return renderBrandedEmail({
       brand,
       category: "Yönetim Bildirimi",
-      title: "Yeni iade talebi",
-      preheader: `${String(row.payload.order_id || "")} numaralı sipariş için yeni iade talebi açıldı.`,
+      title: "Yeni İade Talebi",
+      preheader: `${orderCode} numaralı sipariş için yeni iade talebi açıldı.`,
       intro: "Bir müşteri tarafından yeni iade talebi oluşturuldu.",
       rows: [
-        { label: "Sipariş Numarası", value: String(row.payload.order_id || "-"), highlight: true },
-        { label: "Müşteri E-postası", value: String(row.payload.email || "-") },
-        { label: "İade Nedeni", value: String(row.payload.reason || "-") },
+        { label: "Sipariş Numarası", value: orderCode || "—", highlight: true, mono: true },
+        { label: "Müşteri E-postası", value: String(row.payload.email || "—") },
+        { label: "İade Nedeni", value: String(row.payload.reason || "—") },
       ],
       extraHtml: row.payload.note
         ? renderEmailMessageBox("Müşteri Notu", String(row.payload.note), brand.primaryColor)
@@ -322,18 +335,17 @@ function emailHtml(row: OutboxRow, brand: EmailBrandSettings) {
   if (row.type === "contact_message_received") {
     const customerName = String(row.payload.name || "").trim()
     const contactSubject = String(row.payload.contact_subject || "Genel İletişim")
+    const orderNo = row.payload.order_no ? formatOrderCode(row.payload.order_no, orderDate) : ""
     return renderBrandedEmail({
       brand,
       category: "İletişim Talebiniz",
-      title: row.payload.product_question_id ? "Sorunuzu aldık" : "Mesajınızı aldık",
+      title: row.payload.product_question_id ? "Sorunuzu Aldık" : "Mesajınızı Aldık",
       preheader: `“${contactSubject}” konulu talebiniz ekibimize ulaştı.`,
       greeting: customerName ? `Merhaba ${customerName},` : "Değerli Müşterimiz,",
       intro: `Bizimle iletişime geçtiğiniz için teşekkür ederiz. <strong>“${escapeEmailHtml(contactSubject)}”</strong> konulu talebiniz ekibimize ulaştı. En kısa sürede inceleyerek size dönüş yapacağız.`,
       rows: [
         { label: "Konu", value: contactSubject, highlight: true },
-        ...(row.payload.order_no
-          ? [{ label: "Sipariş Numarası", value: String(row.payload.order_no), highlight: true }]
-          : []),
+        ...(orderNo ? [{ label: "Sipariş Numarası", value: orderNo, highlight: true, mono: true }] : []),
       ],
       extraHtml: renderEmailMessageBox(
         "İlettiğiniz Mesaj",
@@ -347,6 +359,7 @@ function emailHtml(row: OutboxRow, brand: EmailBrandSettings) {
     const initiatedByAdmin = Boolean(row.payload.initiated_by_admin)
     const customerName = String(row.payload.name || "").trim()
     const contactSubject = String(row.payload.contact_subject || "İletişim Talebi")
+    const orderNo = row.payload.order_no ? formatOrderCode(row.payload.order_no, orderDate) : ""
     const messageId = row.payload.message_id ? String(row.payload.message_id) : ""
     const threadUrl = messageId
       ? `${baseUrl}/hesabim/mesajlarim?${row.payload.product_question_id ? "tab=questions&" : ""}talep=${encodeURIComponent(messageId)}`
@@ -355,7 +368,7 @@ function emailHtml(row: OutboxRow, brand: EmailBrandSettings) {
     return renderBrandedEmail({
       brand,
       category: "Müşteri Destek Ekibi",
-      title: initiatedByAdmin ? `${brand.brandName}’dan yeni mesajınız var` : "Talebiniz yanıtlandı",
+      title: initiatedByAdmin ? `${brand.brandName}’dan Yeni Mesajınız Var` : "Talebiniz Yanıtlandı",
       preheader: `${brand.brandName} Müşteri Deneyimi Ekibi size bir yanıt gönderdi.`,
       greeting: customerName ? `Merhaba ${customerName},` : "Değerli Müşterimiz,",
       intro: initiatedByAdmin
@@ -363,9 +376,7 @@ function emailHtml(row: OutboxRow, brand: EmailBrandSettings) {
         : "Bizimle iletişime geçtiğiniz için teşekkür ederiz. Ekibimizin yanıtını aşağıda bulabilirsiniz.",
       rows: [
         { label: "Konu", value: contactSubject, highlight: true },
-        ...(row.payload.order_no
-          ? [{ label: "Sipariş Numarası", value: String(row.payload.order_no), highlight: true }]
-          : []),
+        ...(orderNo ? [{ label: "Sipariş Numarası", value: orderNo, highlight: true, mono: true }] : []),
       ],
       extraHtml:
         renderEmailMessageBox(
@@ -388,7 +399,6 @@ function emailHtml(row: OutboxRow, brand: EmailBrandSettings) {
 
   if (row.type === "order_cancelled" || row.type === "order_status_updated") {
     const cancelled = row.type === "order_cancelled"
-    const orderId = String(row.payload.order_id || "")
     const states: Record<string, string> = {
       awaiting_payment: "Ödeme bekleniyor",
       processing: "Sipariş hazırlanıyor",
@@ -408,8 +418,11 @@ function emailHtml(row: OutboxRow, brand: EmailBrandSettings) {
     }
     const paymentKey = String(row.payload.payment_status || "")
     const paymentText = payments[paymentKey] || ""
+    const carrier = String(row.payload.carrier || "").trim()
+    const trackingNumber = String(row.payload.tracking_number || "").trim()
     const trackingUrl = String(row.payload.tracking_url || "").trim()
     const hasTrackingUrl = /^https?:\/\//i.test(trackingUrl) && !cancelled
+    const showShippingInfo = !cancelled && (Boolean(carrier) || Boolean(trackingNumber) || row.payload.fulfillment_status === "shipped")
     const refundNote = ["refunded", "partially_refunded"].includes(paymentKey)
       ? "İade tutarının kartınıza yansıma süresi bankanızın işlem politikalarına göre değişiklik gösterebilir."
       : undefined
@@ -417,14 +430,14 @@ function emailHtml(row: OutboxRow, brand: EmailBrandSettings) {
     return renderBrandedEmail({
       brand,
       category: cancelled ? "Sipariş İptali" : "Sipariş Güncellemesi",
-      title: cancelled ? "Siparişiniz iptal edildi" : "Sipariş durumunuz güncellendi",
-      preheader: `${orderId} numaralı siparişinizle ilgili güncel bilgilendirme.`,
+      title: cancelled ? "Siparişiniz İptal Edildi" : "Sipariş Durumunuz Güncellendi",
+      preheader: `${orderCode} numaralı siparişinizle ilgili güncel bilgilendirme.`,
       greeting: "Değerli Müşterimiz,",
       intro: cancelled
-        ? `<strong>${escapeEmailHtml(orderId)}</strong> numaralı siparişiniz iptal edilmiştir. Varsa ödeme iadenizin güncel durumunu hesabınız üzerinden takip edebilirsiniz.`
-        : `<strong>${escapeEmailHtml(orderId)}</strong> numaralı siparişinizle ilgili yeni bir güncelleme bulunmaktadır.`,
+        ? `<strong>${escapeEmailHtml(orderCode)}</strong> numaralı siparişiniz iptal edilmiştir. Varsa ödeme iadenizin güncel durumunu hesabınız üzerinden takip edebilirsiniz.`
+        : `<strong>${escapeEmailHtml(orderCode)}</strong> numaralı siparişinizle ilgili yeni bir güncelleme bulunmaktadır.`,
       rows: [
-        { label: "Sipariş Numarası", value: orderId, highlight: true },
+        { label: "Sipariş Numarası", value: orderCode, highlight: true, mono: true },
         ...(!cancelled
           ? [
               {
@@ -439,11 +452,16 @@ function emailHtml(row: OutboxRow, brand: EmailBrandSettings) {
             ]
           : [{ label: "Sipariş Durumu", value: "İptal Edildi", highlight: true }]),
         ...(paymentText ? [{ label: "Ödeme Durumu", value: paymentText }] : []),
-        ...(row.payload.carrier && !cancelled
-          ? [{ label: "Teslimat Firması", value: String(row.payload.carrier) }]
-          : []),
-        ...(row.payload.tracking_number && !cancelled
-          ? [{ label: "Takip Numarası", value: String(row.payload.tracking_number), highlight: true }]
+        ...(showShippingInfo
+          ? [
+              { label: "Kargo Firması", value: carrier || "—", highlight: Boolean(carrier) },
+              {
+                label: "Kargo Takip Numarası",
+                value: trackingNumber || "—",
+                highlight: Boolean(trackingNumber),
+                mono: Boolean(trackingNumber),
+              },
+            ]
           : []),
       ],
       cta: hasTrackingUrl
@@ -477,7 +495,7 @@ export async function processNotificationOutbox(
   if (scopedQuery) params.push(ids)
 
   const rows = await query<OutboxRow>(
-    `SELECT id,type,recipient,subject,payload,attempts
+    `SELECT id,type,recipient,subject,payload,attempts,created_at
      FROM notification_outbox
      WHERE status IN ('pending','failed') AND attempts < 5
        ${scopedQuery ? "AND id = ANY($2::text[])" : ""}

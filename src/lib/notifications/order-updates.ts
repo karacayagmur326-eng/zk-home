@@ -2,10 +2,12 @@ import "server-only"
 import { createHash } from "crypto"
 import type { PoolClient } from "pg"
 import { deliveryPlanText, ZK_HOME_DELIVERY, type DeliveryPlan } from "@lib/util/local-delivery"
+import { formatOrderCode } from "@lib/util/order-code"
 
 type OrderState = {
   id: string; display_id: string | number; email: string; status: string;
   payment_status: string; fulfillment_status: string; updated_at: string | Date;
+  created_at?: string | Date | null;
   shipping_carrier?: string | null; tracking_number?: string | null; tracking_url?: string | null;
   metadata?: { delivery_plan?: DeliveryPlan } | null;
 }
@@ -31,9 +33,11 @@ export async function queueOrderUpdate(client: PoolClient, before: OrderState, a
   await client.query(`UPDATE notification_outbox SET status='superseded',updated_at=NOW()
     WHERE status IN ('pending','failed') AND type IN ('order_shipped','order_delivered','order_local_delivery','order_status_updated')
     AND payload->>'internal_order_id'=$1`, [after.id])
+  const orderCode = formatOrderCode(after.display_id, after.created_at)
   await client.query(`INSERT INTO notification_outbox (id,type,recipient,subject,payload)
     VALUES ($1,$2,$3,$4,$5) ON CONFLICT (id) DO NOTHING`, [id, type, after.email, subject, {
-    order_id: `#${after.display_id}`, internal_order_id: after.id,
+    order_id: orderCode, internal_order_id: after.id,
+    ...(after.created_at ? { order_created_at: after.created_at } : {}),
     status: after.status === "processing" && after.fulfillment_status === "shipped" ? "shipped" : after.status,
     payment_status: after.payment_status, fulfillment_status: after.fulfillment_status,
     carrier: after.shipping_carrier, tracking_number: after.tracking_number, tracking_url: after.tracking_url,
